@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { GameSession, GameSettings, WordEntry } from '../types/game'
+import { useGameStore } from './useGameStore'
+
+const words: WordEntry[] = [
+  {
+    id: 'one',
+    text: 'กา',
+    answerTokens: ['ก', 'า'],
+    distractors: ['ข'],
+    category: 'ทดสอบ',
+    difficulty: 'easy',
+  },
+  {
+    id: 'two',
+    text: 'ตา',
+    answerTokens: ['ต', 'า'],
+    distractors: ['น'],
+    category: 'ทดสอบ',
+    difficulty: 'easy',
+  },
+]
+
+const settings: GameSettings = {
+  category: 'ทดสอบ',
+  wordCount: 2,
+  distractorCount: 1,
+  hoverDurationMs: 900,
+  inputMode: 'mouse',
+}
+
+const idleSession: GameSession = {
+  status: 'idle',
+  wordIds: [],
+  currentIndex: 0,
+  completedWords: 0,
+  wrongSelections: 0,
+  startedAt: null,
+  finishedAt: null,
+}
+
+describe('useGameStore session flow', () => {
+  beforeEach(() => {
+    useGameStore.setState({ words, settings, session: idleSession })
+  })
+
+  it('เริ่ม เล่นจบ และส่งต่อรอบถัดไป', () => {
+    useGameStore.getState().startSession()
+    expect(useGameStore.getState().session.wordIds).toHaveLength(2)
+    expect(useGameStore.getState().session.status).toBe('playing')
+
+    useGameStore.getState().completeCurrentWord()
+    expect(useGameStore.getState().session.completedWords).toBe(1)
+    expect(useGameStore.getState().session.status).toBe('between-turns')
+
+    expect(useGameStore.getState().nextTurn()).toBe(true)
+    expect(useGameStore.getState().session.currentIndex).toBe(1)
+    expect(useGameStore.getState().session.status).toBe('playing')
+  })
+
+  it('จบกิจกรรมเมื่อไม่มีคำถัดไป', () => {
+    useGameStore.setState({ settings: { ...settings, wordCount: 1 } })
+    useGameStore.getState().startSession()
+    useGameStore.getState().completeCurrentWord()
+
+    expect(useGameStore.getState().nextTurn()).toBe(false)
+    expect(useGameStore.getState().session.status).toBe('completed')
+    expect(useGameStore.getState().session.finishedAt).not.toBeNull()
+  })
+})
