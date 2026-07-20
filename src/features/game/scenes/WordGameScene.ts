@@ -49,7 +49,7 @@ export class WordGameScene extends Phaser.Scene {
     this.createTiles()
     this.helperText = this.add
       .text(this.scale.width / 2, 108, 'ชี้ค้างที่ตัวอักษรเพื่อเรียงคำ', {
-        fontFamily: 'Anuphan Variable, Anuphan, sans-serif',
+        fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
         fontSize: '24px',
         color: '#ffffff',
         backgroundColor: 'rgba(24, 28, 48, 0.76)',
@@ -104,7 +104,7 @@ export class WordGameScene extends Phaser.Scene {
 
       const text = this.add
         .text(0, 1, tile.label, {
-          fontFamily: 'Anuphan Variable, Anuphan, sans-serif',
+          fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
           fontSize: `${fontSize}px`,
           fontStyle: 'bold',
           color: '#202538',
@@ -146,7 +146,7 @@ export class WordGameScene extends Phaser.Scene {
       background.strokeRoundedRect(x - slotWidth / 2, y - 36, slotWidth, 72, 18)
       const text = this.add
         .text(x, y, '', {
-          fontFamily: 'Anuphan Variable, Anuphan, sans-serif',
+          fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
           fontSize: `${Math.min(40, slotWidth * 0.5)}px`,
           fontStyle: 'bold',
           color: '#263238',

@@ -1,5 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo } from 'react'
+import { Button } from '@/components/ui/button'
+import { GlassPanel } from '@/components/ui/glass-panel'
+import { getOrderedCategories } from '../data/defaultWords'
 import { useGameStore } from '../stores/useGameStore'
 import type { InputMode } from '../types/game'
 
@@ -15,7 +18,7 @@ function SetupPage() {
   const startSession = useGameStore((state) => state.startSession)
 
   const categories = useMemo(
-    () => ['ทั้งหมด', ...Array.from(new Set(words.map((word) => word.category)))],
+    () => ['ทั้งหมด', ...getOrderedCategories(words)],
     [words],
   )
   const availableCount = words.filter(
@@ -47,7 +50,7 @@ function SetupPage() {
         </div>
       </section>
 
-      <section className="setup-card" aria-labelledby="setup-heading">
+      <GlassPanel className="setup-card" aria-labelledby="setup-heading">
         <div className="section-heading">
           <span className="step-badge">1</span>
           <div>
@@ -136,11 +139,11 @@ function SetupPage() {
           ))}
         </fieldset>
 
-        <button className="button button-primary button-large start-button" onClick={startGame} disabled={availableCount === 0}>
+        <Button className="start-button" size="lg" onClick={startGame} disabled={availableCount === 0}>
           เริ่มกิจกรรม <span aria-hidden="true">→</span>
-        </button>
+        </Button>
         {availableCount === 0 && <p className="form-error">กรุณาเพิ่มคำศัพท์ในหมวดนี้ก่อนเริ่ม</p>}
-      </section>
+      </GlassPanel>
     </main>
   )
 }

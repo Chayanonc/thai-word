@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { WordSpeechService } from '../features/game/audio/WordSpeechService'
 import { GameHost } from '../features/game/components/GameHost'
 import { getCurrentWord, useGameStore } from '../stores/useGameStore'
 
@@ -15,6 +16,7 @@ export const Route = createFileRoute('/game')({
 
 function GamePage() {
   const navigate = useNavigate()
+  const speechRef = useRef(new WordSpeechService())
   const settings = useGameStore((state) => state.settings)
   const session = useGameStore((state) => state.session)
   const currentWord = useGameStore(getCurrentWord)
@@ -30,6 +32,20 @@ function GamePage() {
     if (!hasNext) void navigate({ to: '/summary' })
   }, [navigate, nextTurn])
 
+  const speakCurrentWord = useCallback(() => {
+    if (currentWord) speechRef.current.speak(currentWord.text)
+  }, [currentWord])
+
+  useEffect(() => {
+    if (!currentWord || session.status !== 'playing') return
+
+    const timer = window.setTimeout(speakCurrentWord, 450)
+    return () => {
+      window.clearTimeout(timer)
+      speechRef.current.stop()
+    }
+  }, [currentWord, session.status, speakCurrentWord])
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.code === 'Space' && session.status === 'between-turns') {
@@ -39,10 +55,13 @@ function GamePage() {
       if (event.key.toLowerCase() === 's' && session.status === 'playing') {
         goToNextTurn()
       }
+      if (event.key.toLowerCase() === 'r' && session.status === 'playing') {
+        speakCurrentWord()
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [goToNextTurn, session.status])
+  }, [goToNextTurn, session.status, speakCurrentWord])
 
   const finishActivity = () => {
     if (window.confirm('จบกิจกรรมและดูหน้าสรุปใช่หรือไม่?')) {
@@ -74,6 +93,17 @@ function GamePage() {
           <span>คำที่</span>
           <strong>{session.currentIndex + 1}/{session.wordIds.length}</strong>
         </div>
+        <button
+          className="listen-word"
+          type="button"
+          onClick={speakCurrentWord}
+          disabled={!speechRef.current.isSupported()}
+          aria-label="ฟังคำศัพท์อีกครั้ง"
+          title={speechRef.current.isSupported() ? 'ฟังคำศัพท์อีกครั้ง (R)' : 'เครื่องนี้ไม่รองรับเสียงอ่านคำ'}
+        >
+          <span className="listen-word-icon" aria-hidden="true">🔊</span>
+          <span className="listen-word-label">ฟังอีกครั้ง</span>
+        </button>
         <div className="score-pill">
           <span aria-hidden="true">★</span>
           <strong>{session.completedWords}</strong>
@@ -94,6 +124,7 @@ function GamePage() {
 
       <div className="teacher-shortcuts">
         <span>ครู: กด S เพื่อข้ามคำ</span>
+        <span>กด R เพื่อฟังคำซ้ำ</span>
         <span>เลือกผิด {session.wrongSelections} ครั้ง</span>
       </div>
 

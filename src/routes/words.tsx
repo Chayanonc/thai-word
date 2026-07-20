@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type FormEvent, useMemo, useRef, useState } from 'react'
+import { getOrderedCategories } from '../data/defaultWords'
 import { useGameStore } from '../stores/useGameStore'
 import type { Difficulty, WordEntry } from '../types/game'
 
@@ -43,7 +44,7 @@ function WordsPage() {
   const importRef = useRef<HTMLInputElement>(null)
 
   const categories = useMemo(
-    () => ['ทั้งหมด', ...Array.from(new Set(words.map((word) => word.category)))],
+    () => ['ทั้งหมด', ...getOrderedCategories(words)],
     [words],
   )
   const filteredWords = filter === 'ทั้งหมด' ? words : words.filter((word) => word.category === filter)

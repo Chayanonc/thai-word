@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { appendMissingGradeOneWords, defaultWords } from '../data/defaultWords'
+import { defaultWords, syncDefaultWords } from '../data/defaultWords'
 import type { GameSession, GameSettings, WordEntry } from '../types/game'
 
 const initialSession: GameSession = {
@@ -145,12 +145,19 @@ export const useGameStore = create<GameStore>()(
     {
       name: 'thai-hand-spelling-game',
       storage: createJSONStorage(() => localStorage),
-      version: 2,
+      version: 4,
       migrate: (persistedState) => {
         const persisted = persistedState as Partial<PersistedGameState>
+        const words = syncDefaultWords(persisted.words ?? [])
+        const settings = persisted.settings ?? initialSettings
+        const categoryExists =
+          settings.category === 'ทั้งหมด' || words.some((word) => word.category === settings.category)
         return {
-          words: appendMissingGradeOneWords(persisted.words ?? []),
-          settings: persisted.settings ?? initialSettings,
+          words,
+          settings: {
+            ...settings,
+            category: categoryExists ? settings.category : 'ทั้งหมด',
+          },
         }
       },
       partialize: (state) => ({

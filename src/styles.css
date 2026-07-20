@@ -1,5 +1,7 @@
+@import "tailwindcss";
+
 :root {
-  font-family: "Anuphan Variable", "Noto Sans Thai", sans-serif;
+  font-family: "Noto Sans Thai Looped Variable", "Noto Sans Thai", sans-serif;
   color: #202538;
   background: #f5f6fa;
   font-synthesis: none;
@@ -225,7 +227,6 @@ p {
   font-weight: 600;
 }
 
-.setup-card,
 .word-editor,
 .summary-card {
   border: 1px solid rgba(227, 230, 239, 0.94);
@@ -717,13 +718,14 @@ p {
   left: 24px;
   right: 24px;
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto auto auto;
   align-items: center;
   gap: 12px;
   pointer-events: none;
 }
 
 .game-progress,
+.listen-word,
 .score-pill,
 .time-pill,
 .teacher-end {
@@ -734,6 +736,7 @@ p {
 }
 
 .game-progress,
+.listen-word,
 .score-pill,
 .time-pill {
   min-height: 60px;
@@ -761,6 +764,28 @@ p {
 
 .time-pill {
   min-width: 94px;
+}
+
+.listen-word {
+  justify-self: center;
+  border-radius: 14px;
+  color: white;
+  pointer-events: auto;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.listen-word:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(80, 70, 200, 0.84);
+}
+
+.listen-word:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.listen-word-icon {
+  font-size: 22px;
 }
 
 .score-pill {
@@ -1140,6 +1165,7 @@ p {
   }
 
   .game-progress,
+  .listen-word,
   .score-pill,
   .time-pill {
     min-height: 48px;
