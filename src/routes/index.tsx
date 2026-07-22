@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { GlassPanel } from '@/components/ui/glass-panel'
 import { getOrderedCategories } from '../data/defaultWords'
 import { useGameStore } from '../stores/useGameStore'
-import type { InputMode } from '../types/game'
+import type { InputMode, InteractionMode, PerformanceMode } from '../types/game'
 
 export const Route = createFileRoute('/')({
   component: SetupPage,
@@ -129,6 +129,58 @@ function SetupPage() {
                 value={mode}
                 checked={settings.inputMode === mode}
                 onChange={() => updateSettings({ inputMode: mode as InputMode })}
+              />
+              <span className="mode-icon">{icon}</span>
+              <span>
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="mode-picker">
+          <legend>วิธีเลือกตัวอักษร</legend>
+          {([
+            ['point', '☝️', 'ชี้แล้วใส่อัตโนมัติ', 'เรียงจากซ้ายไปขวา เหมาะกับผู้เริ่มต้น'],
+            ['drag', '↗️', 'ลากไปวาง', 'เลือกเติมช่องที่ตรงกันช่องไหนก่อนก็ได้'],
+          ] as const).map(([mode, icon, title, description]) => (
+            <label
+              key={mode}
+              className={settings.interactionMode === mode ? 'mode-option selected' : 'mode-option'}
+            >
+              <input
+                type="radio"
+                name="interactionMode"
+                value={mode}
+                checked={settings.interactionMode === mode}
+                onChange={() => updateSettings({ interactionMode: mode as InteractionMode })}
+              />
+              <span className="mode-icon">{icon}</span>
+              <span>
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="mode-picker" disabled={settings.inputMode === 'mouse'}>
+          <legend>ประสิทธิภาพกล้อง</legend>
+          {([
+            ['smooth', '⚡', 'ลื่นไหล', 'เหมาะกับเครื่องทั่วไปและเครื่องสเปกต่ำ'],
+            ['quality', '✨', 'คมชัด', 'เหมาะกับเครื่องที่ประมวลผลได้เร็ว'],
+          ] as const).map(([mode, icon, title, description]) => (
+            <label
+              key={mode}
+              className={settings.performanceMode === mode ? 'mode-option selected' : 'mode-option'}
+            >
+              <input
+                type="radio"
+                name="performanceMode"
+                value={mode}
+                checked={settings.performanceMode === mode}
+                onChange={() => updateSettings({ performanceMode: mode as PerformanceMode })}
               />
               <span className="mode-icon">{icon}</span>
               <span>

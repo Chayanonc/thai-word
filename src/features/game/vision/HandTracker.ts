@@ -6,6 +6,23 @@ interface HandTrackerCallbacks {
   onError: (message: string) => void
 }
 
+export interface FrameCaptureState {
+  trackerReady: boolean
+  workerBusy: boolean
+  videoReady: boolean
+  elapsedMs: number
+  detectionIntervalMs: number
+}
+
+export function shouldCaptureFrame(state: FrameCaptureState) {
+  return (
+    state.trackerReady &&
+    !state.workerBusy &&
+    state.videoReady &&
+    state.elapsedMs >= state.detectionIntervalMs
+  )
+}
+
 export class HandTracker {
   private worker: Worker
   private ready = false
@@ -17,6 +34,7 @@ export class HandTracker {
   constructor(
     private readonly video: HTMLVideoElement,
     private readonly callbacks: HandTrackerCallbacks,
+    private readonly detectionIntervalMs = 34,
   ) {
     this.worker = new Worker(new URL('./hand-worker.ts', import.meta.url), { type: 'module' })
     this.worker.onmessage = this.handleMessage
@@ -58,10 +76,13 @@ export class HandTracker {
     if (!this.running) return
 
     if (
-      this.ready &&
-      !this.busy &&
-      this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-      timestamp - this.lastFrameAt >= 34
+      shouldCaptureFrame({
+        trackerReady: this.ready,
+        workerBusy: this.busy,
+        videoReady: this.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
+        elapsedMs: timestamp - this.lastFrameAt,
+        detectionIntervalMs: this.detectionIntervalMs,
+      })
     ) {
       this.busy = true
       this.lastFrameAt = timestamp

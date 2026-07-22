@@ -8,6 +8,7 @@ import {
   syncDefaultWords,
   tokenizeThaiWord,
 } from './defaultWords'
+import { englishCategories } from './englishEasyWords'
 import type { WordEntry } from '../types/game'
 
 describe('คำศัพท์ง่าย ป.1', () => {
@@ -35,8 +36,11 @@ describe('คำศัพท์ง่าย ป.1', () => {
   })
 
   it('มีคำฝึกครบทุกมาตราตัวสะกดและเรียงตามลำดับ', () => {
-    expect(getOrderedCategories(defaultWords)).toEqual(spellingCategories)
-    expect(defaultWords).toHaveLength(180)
+    expect(getOrderedCategories(defaultWords)).toEqual([
+      ...spellingCategories,
+      ...englishCategories,
+    ])
+    expect(defaultWords).toHaveLength(280)
     spellingCategories.forEach((category) => {
       expect(defaultWords.filter((word) => word.category === category)).toHaveLength(20)
     })

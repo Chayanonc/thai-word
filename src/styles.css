@@ -345,6 +345,14 @@ p {
   grid-column: 1 / -1;
 }
 
+.mode-picker:disabled {
+  opacity: 0.55;
+}
+
+.mode-picker:disabled .mode-option {
+  cursor: not-allowed;
+}
+
 .mode-option {
   position: relative;
   display: flex;

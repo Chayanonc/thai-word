@@ -11,14 +11,17 @@ export class WordSpeechService {
     if (!this.isSupported()) return false;
 
     const utterance = new SpeechSynthesisUtterance(`${word}`);
-    const thaiVoice = window.speechSynthesis
+    const isEnglish = /^[A-Z]+$/i.test(word);
+    const language = isEnglish ? "en-US" : "th-TH";
+    const voicePrefix = isEnglish ? "en" : "th";
+    const matchingVoice = window.speechSynthesis
       .getVoices()
-      .find((voice) => voice.lang.toLowerCase().startsWith("th"));
+      .find((voice) => voice.lang.toLowerCase().startsWith(voicePrefix));
 
-    utterance.lang = "th-TH";
-    utterance.rate = 0.78;
+    utterance.lang = language;
+    utterance.rate = isEnglish ? 0.85 : 0.78;
     utterance.pitch = 1;
-    if (thaiVoice) utterance.voice = thaiVoice;
+    if (matchingVoice) utterance.voice = matchingVoice;
 
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);

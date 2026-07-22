@@ -6,6 +6,7 @@ import { HandTracker } from '../vision/HandTracker'
 import { PointerMapper } from '../vision/PointerMapper'
 import { PointerSource } from '../vision/PointerSource'
 import { PointerSmoother } from '../vision/PointerSmoother'
+import { getHandTrackingProfile } from '../vision/handTrackingPerformance'
 
 interface GameHostProps {
   word: WordEntry
@@ -34,6 +35,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       word,
       distractorCount: settings.distractorCount,
       hoverDurationMs: settings.hoverDurationMs,
+      interactionMode: settings.interactionMode,
       pointer: pointerRef.current,
       onWrong,
       onComplete,
@@ -58,7 +60,14 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       game.destroy(true)
       pointerRef.current.clear()
     }
-  }, [onComplete, onWrong, settings.distractorCount, settings.hoverDurationMs, word])
+  }, [
+    onComplete,
+    onWrong,
+    settings.distractorCount,
+    settings.hoverDurationMs,
+    settings.interactionMode,
+    word,
+  ])
 
   useEffect(() => {
     if (settings.inputMode === 'mouse') {
@@ -66,6 +75,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       return
     }
 
+    const profile = getHandTrackingProfile(settings.performanceMode)
     const video = videoRef.current
     const container = containerRef.current
     if (!video || !container) return
@@ -74,7 +84,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
     let tracker: HandTracker | null = null
     let cancelled = false
     const mapper = new PointerMapper()
-    const smoother = new PointerSmoother()
+    const smoother = new PointerSmoother(profile.smoothingAlpha)
 
     const startCamera = async () => {
       setCameraStatus('requesting')
@@ -85,8 +95,8 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
         }
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: profile.width, max: profile.width },
+            height: { ideal: profile.height, max: profile.height },
             facingMode: 'user',
           },
           audio: false,
@@ -123,7 +133,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
             setCameraError(message)
             setCameraStatus('error')
           },
-        })
+        }, profile.detectionIntervalMs)
         tracker.start()
       } catch (error) {
         if (cancelled) return
@@ -141,7 +151,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       video.srcObject = null
       pointerRef.current.clear()
     }
-  }, [settings.inputMode])
+  }, [settings.inputMode, settings.performanceMode])
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (settings.inputMode !== 'mouse') return
@@ -160,7 +170,13 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       <div ref={containerRef} className="phaser-container" />
 
       <div className={`vision-status vision-${cameraStatus}`} role="status">
-        {statusLabel[cameraStatus]}
+        {cameraStatus === 'ready'
+          ? `${statusLabel.ready} · ${
+              settings.interactionMode === 'drag'
+                ? 'ชี้ค้างเพื่อจับ แล้วลากไปวาง'
+                : 'ชี้ค้างเพื่อเลือกตัวอักษร'
+            }`
+          : statusLabel[cameraStatus]}
       </div>
 
       {cameraStatus === 'error' && (
@@ -179,7 +195,7 @@ const statusLabel: Record<CameraStatus, string> = {
   demo: 'โหมดเมาส์สาธิต',
   requesting: 'กำลังขอสิทธิ์กล้อง…',
   'loading-model': 'เปิดกล้องแล้ว · กำลังเตรียม AI…',
-  ready: 'พบมือแล้ว · ชี้ค้างเพื่อเลือก',
+  ready: 'พบมือแล้ว',
   'no-hand': 'ยกมือให้อยู่ในภาพกล้อง',
   error: 'กล้องไม่พร้อม',
 }

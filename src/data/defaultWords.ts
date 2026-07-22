@@ -1,4 +1,5 @@
 import type { WordEntry } from '../types/game'
+import { englishCategories, englishEasyWords } from './englishEasyWords'
 
 export const spellingCategories = [
   'แม่ ก กา',
@@ -511,12 +512,14 @@ export const defaultWords: WordEntry[] = [
   ...gradeOneEasyWords,
   ...spellingPracticeWords,
   ...supplementalSpellingWords,
+  ...englishEasyWords,
 ]
 
 export const getOrderedCategories = (words: WordEntry[]) => {
   const categories = new Set(words.map((word) => word.category))
   const spelling = spellingCategories.filter((category) => categories.delete(category))
-  return [...spelling, ...categories]
+  const english = englishCategories.filter((category) => categories.delete(category))
+  return [...spelling, ...english, ...categories]
 }
 
 export const syncDefaultWords = (words: WordEntry[]) => {

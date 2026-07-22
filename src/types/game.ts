@@ -1,5 +1,7 @@
 export type Difficulty = 'easy' | 'medium' | 'hard'
 export type InputMode = 'camera' | 'mouse'
+export type InteractionMode = 'point' | 'drag'
+export type PerformanceMode = 'smooth' | 'quality'
 export type GameStatus = 'idle' | 'playing' | 'between-turns' | 'completed'
 
 export interface WordEntry {
@@ -17,6 +19,8 @@ export interface GameSettings {
   distractorCount: number
   hoverDurationMs: number
   inputMode: InputMode
+  performanceMode: PerformanceMode
+  interactionMode: InteractionMode
 }
 
 export interface GameSession {
