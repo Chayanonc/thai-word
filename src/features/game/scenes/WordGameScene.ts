@@ -1,7 +1,12 @@
 import Phaser from 'phaser'
-import type { WordEntry } from '../../../types/game'
+import type { InteractionMode, WordEntry } from '../../../types/game'
 import { FeedbackService } from '../audio/FeedbackService'
 import { buildTiles } from '../domain/buildTiles'
+import {
+  canPlaceTile,
+  findPointTargetSlot,
+  isPlacementComplete,
+} from '../domain/placement'
 import { HoverSelector } from '../interaction/HoverSelector'
 import { PointerSource } from '../vision/PointerSource'
 
@@ -9,6 +14,7 @@ interface SceneOptions {
   word: WordEntry
   distractorCount: number
   hoverDurationMs: number
+  interactionMode: InteractionMode
   pointer: PointerSource
   onWrong: () => void
   onComplete: () => void
@@ -18,37 +24,50 @@ interface TileView {
   id: string
   label: string
   container: Phaser.GameObjects.Container
+  homeX: number
+  homeY: number
 }
 
 interface SlotView {
+  expectedToken: string
+  filled: boolean
   x: number
   y: number
+  width: number
+  height: number
   background: Phaser.GameObjects.Graphics
   text: Phaser.GameObjects.Text
 }
 
 export class WordGameScene extends Phaser.Scene {
   private readonly hoverSelector: HoverSelector
+  private readonly dropSelector = new HoverSelector(450)
   private readonly feedback = new FeedbackService()
   private tiles: TileView[] = []
   private slots: SlotView[] = []
-  private nextTokenIndex = 0
   private cursor!: Phaser.GameObjects.Graphics
   private hoverRing!: Phaser.GameObjects.Graphics
   private helperText!: Phaser.GameObjects.Text
+  private draggedTile: TileView | null = null
+  private pointerMissingAt: number | null = null
   private completed = false
 
   constructor(private readonly options: SceneOptions) {
     super({ key: 'WordGameScene' })
-    this.hoverSelector = new HoverSelector(options.hoverDurationMs)
+    const selectionDurationMs =
+      options.interactionMode === 'drag'
+        ? Math.max(550, options.hoverDurationMs - 300)
+        : options.hoverDurationMs
+    this.hoverSelector = new HoverSelector(selectionDurationMs)
   }
 
   create() {
     this.feedback.unlock()
     this.createAnswerSlots()
     this.createTiles()
+    const helperY = this.scale.width < 640 ? 245 : 225
     this.helperText = this.add
-      .text(this.scale.width / 2, 108, 'ชี้ค้างที่ตัวอักษรเพื่อเรียงคำ', {
+      .text(this.scale.width / 2, helperY, this.instructionText(), {
         fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
         fontSize: '24px',
         color: '#ffffff',
@@ -69,7 +88,18 @@ export class WordGameScene extends Phaser.Scene {
     this.drawCursor(point?.x, point?.y)
     if (!point) {
       this.hoverSelector.update(null, time)
+      this.dropSelector.update(null, time)
       this.hoverRing.clear()
+      if (this.draggedTile) {
+        this.pointerMissingAt ??= time
+        if (time - this.pointerMissingAt >= 500) this.cancelDrag()
+      }
+      return
+    }
+    this.pointerMissingAt = null
+
+    if (this.draggedTile) {
+      this.updateDrag(point.x, point.y, time)
       return
     }
 
@@ -78,7 +108,11 @@ export class WordGameScene extends Phaser.Scene {
     this.drawHoverRing(point.x, point.y, hover.progress)
 
     if (hover.selectedId) {
-      this.selectTile(hover.selectedId)
+      if (this.options.interactionMode === 'drag') {
+        this.beginDrag(hover.selectedId)
+      } else {
+        this.selectPointedTile(hover.selectedId)
+      }
     }
   }
 
@@ -124,42 +158,56 @@ export class WordGameScene extends Phaser.Scene {
         ease: 'Sine.inOut',
       })
 
-      return { id: tile.id, label: tile.label, container }
+      return {
+        id: tile.id,
+        label: tile.label,
+        container,
+        homeX: position.x,
+        homeY: position.y,
+      }
     })
   }
 
   private createAnswerSlots() {
     const count = this.options.word.answerTokens.length
-    const maxAvailableWidth = Math.min(this.scale.width - 40, 680)
-    const gap = 10
-    const slotWidth = Math.min(92, (maxAvailableWidth - gap * (count - 1)) / count)
+    const maxAvailableWidth = Math.min(this.scale.width - 40, 900)
+    const gap = 14
+    const slotWidth = Math.min(120, (maxAvailableWidth - gap * (count - 1)) / count)
     const totalWidth = slotWidth * count + gap * (count - 1)
     const startX = (this.scale.width - totalWidth) / 2 + slotWidth / 2
-    const y = this.scale.height - 76
+    const y = this.scale.width < 640 ? 170 : 150
 
-    this.slots = this.options.word.answerTokens.map((_, index) => {
+    this.slots = this.options.word.answerTokens.map((expectedToken, index) => {
       const x = startX + index * (slotWidth + gap)
+      const height = 96
       const background = this.add.graphics().setDepth(20)
-      background.fillStyle(0xffffff, 0.2)
-      background.fillRoundedRect(x - slotWidth / 2, y - 36, slotWidth, 72, 18)
-      background.lineStyle(2, 0xffffff, 0.72)
-      background.strokeRoundedRect(x - slotWidth / 2, y - 36, slotWidth, 72, 18)
       const text = this.add
         .text(x, y, '', {
           fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
-          fontSize: `${Math.min(40, slotWidth * 0.5)}px`,
+          fontSize: `${Math.min(52, slotWidth * 0.52)}px`,
           fontStyle: 'bold',
           color: '#263238',
         })
         .setOrigin(0.5)
         .setDepth(22)
-      return { x, y, background, text }
+      const slot = {
+        expectedToken,
+        filled: false,
+        x,
+        y,
+        width: slotWidth,
+        height,
+        background,
+        text,
+      }
+      this.drawEmptySlot(slot, false)
+      return slot
     })
   }
 
   private buildPositions(count: number) {
-    const top = 180
-    const bottom = this.scale.height - 155
+    const top = this.scale.width < 640 ? 310 : 290
+    const bottom = this.scale.height - 50
     const usableHeight = Math.max(180, bottom - top)
     const columns = Math.max(2, Math.ceil(Math.sqrt(count * (this.scale.width / Math.max(usableHeight, 1)))))
     const rows = Math.ceil(count / columns)
@@ -178,31 +226,92 @@ export class WordGameScene extends Phaser.Scene {
     return Phaser.Utils.Array.Shuffle(positions).slice(0, count)
   }
 
-  private selectTile(tileId: string) {
+  private beginDrag(tileId: string) {
     const tile = this.tiles.find((item) => item.id === tileId)
     if (!tile) return
 
-    const expectedToken = this.options.word.answerTokens[this.nextTokenIndex]
-    if (tile.label !== expectedToken) {
+    this.tweens.killTweensOf(tile.container)
+    tile.container.setDepth(40)
+    tile.container.setScale(1.08)
+    this.draggedTile = tile
+    this.hoverSelector.reset()
+    this.dropSelector.reset()
+    this.helperText.setText('ลากตัวอักษรไปวางในช่องที่ตรงกัน')
+  }
+
+  private selectPointedTile(tileId: string) {
+    const tile = this.tiles.find((item) => item.id === tileId)
+    const slotIndex = findPointTargetSlot(this.slots)
+    this.hoverSelector.reset()
+    if (!tile || slotIndex === null) return
+
+    this.attemptPlacement(tile, slotIndex, false)
+  }
+
+  private updateDrag(x: number, y: number, time: number) {
+    const tile = this.draggedTile
+    if (!tile) return
+
+    tile.container.setPosition(x, y - 26)
+    const targetSlotIndex = this.slots.findIndex(
+      (slot) =>
+        !slot.filled &&
+        Math.abs(x - slot.x) <= slot.width / 2 + 18 &&
+        Math.abs(y - slot.y) <= slot.height / 2 + 18,
+    )
+
+    this.slots.forEach((slot, index) => {
+      if (!slot.filled) this.drawEmptySlot(slot, index === targetSlotIndex)
+    })
+
+    const targetId = targetSlotIndex >= 0 ? `slot-${targetSlotIndex}` : null
+    const drop = this.dropSelector.update(targetId, time)
+    this.drawHoverRing(x, y, drop.progress)
+    if (drop.selectedId && targetSlotIndex >= 0) {
+      this.dropTile(targetSlotIndex)
+    }
+  }
+
+  private dropTile(slotIndex: number) {
+    const tile = this.draggedTile
+    if (!tile) return
+
+    this.draggedTile = null
+    this.dropSelector.reset()
+    this.hoverRing.clear()
+    this.resetEmptySlots()
+    this.attemptPlacement(tile, slotIndex, true)
+  }
+
+  private attemptPlacement(tile: TileView, slotIndex: number, fromDrag: boolean) {
+    if (!canPlaceTile(tile.label, slotIndex, this.slots)) {
       this.feedback.incorrect()
       this.options.onWrong()
       this.helperText.setText('เกือบแล้ว ลองอีกครั้งนะ')
       this.cameras.main.shake(110, 0.004)
-      this.tweens.add({
-        targets: tile.container,
-        angle: { from: -5, to: 5 },
-        duration: 55,
-        yoyo: true,
-        repeat: 2,
-        onComplete: () => tile.container.setAngle(0),
-      })
+      if (fromDrag) {
+        this.returnTile(tile, true)
+      } else {
+        this.tweens.add({
+          targets: tile.container,
+          angle: { from: -5, to: 5 },
+          duration: 55,
+          yoyo: true,
+          repeat: 2,
+          onComplete: () => tile.container.setAngle(0),
+        })
+      }
       return
     }
 
+    this.placeTile(tile, slotIndex)
+  }
+
+  private placeTile(tile: TileView, slotIndex: number) {
+    const slot = this.slots[slotIndex]
+    slot.filled = true
     this.feedback.correct()
-    const slot = this.slots[this.nextTokenIndex]
     this.tweens.killTweensOf(tile.container)
-    tile.container.disableInteractive()
     tile.container.setDepth(30)
     this.tweens.add({
       targets: tile.container,
@@ -215,13 +324,18 @@ export class WordGameScene extends Phaser.Scene {
         tile.container.setVisible(false)
         slot.background.clear()
         slot.background.fillStyle(0xdaf7e5, 0.98)
-        slot.background.fillRoundedRect(slot.x - slotWidth(slot, this.slots), slot.y - 36, slotWidth(slot, this.slots) * 2, 72, 18)
+        slot.background.fillRoundedRect(
+          slot.x - slot.width / 2,
+          slot.y - slot.height / 2,
+          slot.width,
+          slot.height,
+          18,
+        )
         slot.text.setText(tile.label)
       },
     })
 
-    this.nextTokenIndex += 1
-    if (this.nextTokenIndex >= this.options.word.answerTokens.length) {
+    if (isPlacementComplete(this.slots)) {
       this.completed = true
       this.helperText.setText(`สำเร็จ! “${this.options.word.text}”`)
       this.time.delayedCall(550, () => {
@@ -229,8 +343,70 @@ export class WordGameScene extends Phaser.Scene {
         this.options.onComplete()
       })
     } else {
-      this.helperText.setText('ถูกต้อง! เลือกตัวถัดไปได้เลย')
+      this.helperText.setText(
+        this.options.interactionMode === 'drag'
+          ? 'ถูกต้อง! เลือกช่องที่ตรงกันช่องไหนก่อนก็ได้'
+          : 'ถูกต้อง! เลือกตัวถัดไปได้เลย',
+      )
     }
+  }
+
+  private cancelDrag() {
+    const tile = this.draggedTile
+    if (!tile) return
+
+    this.draggedTile = null
+    this.pointerMissingAt = null
+    this.dropSelector.reset()
+    this.hoverRing.clear()
+    this.resetEmptySlots()
+    this.returnTile(tile, false)
+    this.helperText.setText(this.instructionText())
+  }
+
+  private resetEmptySlots() {
+    this.slots.forEach((slot) => {
+      if (!slot.filled) this.drawEmptySlot(slot, false)
+    })
+  }
+
+  private instructionText() {
+    return this.options.interactionMode === 'drag'
+      ? 'ชี้ค้างเพื่อจับ แล้วลากไปวางในช่องที่ตรงกัน'
+      : 'ชี้ค้างที่ตัวอักษร ระบบจะใส่ช่องถัดไปให้อัตโนมัติ'
+  }
+
+  private returnTile(tile: TileView, shake: boolean) {
+    this.tweens.add({
+      targets: tile.container,
+      x: tile.homeX,
+      y: tile.homeY,
+      scale: 1,
+      angle: shake ? { from: -5, to: 0 } : 0,
+      duration: 320,
+      ease: 'Back.out',
+      onComplete: () => tile.container.setDepth(10),
+    })
+  }
+
+  private drawEmptySlot(slot: SlotView, active: boolean) {
+    slot.background.clear()
+    slot.background.fillStyle(active ? 0x6d5ce8 : 0xffffff, active ? 0.42 : 0.2)
+    slot.background.fillRoundedRect(
+      slot.x - slot.width / 2,
+      slot.y - slot.height / 2,
+      slot.width,
+      slot.height,
+      18,
+    )
+    slot.background.lineStyle(active ? 4 : 2, active ? 0xffd84d : 0xffffff, active ? 1 : 0.72)
+    slot.background.strokeRoundedRect(
+      slot.x - slot.width / 2,
+      slot.y - slot.height / 2,
+      slot.width,
+      slot.height,
+      18,
+    )
   }
 
   private drawCursor(x?: number, y?: number) {
@@ -250,9 +426,4 @@ export class WordGameScene extends Phaser.Scene {
     this.hoverRing.arc(x, y, 31, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress)
     this.hoverRing.strokePath()
   }
-}
-
-function slotWidth(_slot: SlotView, slots: SlotView[]) {
-  if (slots.length <= 1) return 46
-  return Math.min(46, Math.abs(slots[1].x - slots[0].x) / 2 - 5)
 }

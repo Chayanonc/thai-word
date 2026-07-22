@@ -35,6 +35,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       word,
       distractorCount: settings.distractorCount,
       hoverDurationMs: settings.hoverDurationMs,
+      interactionMode: settings.interactionMode,
       pointer: pointerRef.current,
       onWrong,
       onComplete,
@@ -59,7 +60,14 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       game.destroy(true)
       pointerRef.current.clear()
     }
-  }, [onComplete, onWrong, settings.distractorCount, settings.hoverDurationMs, word])
+  }, [
+    onComplete,
+    onWrong,
+    settings.distractorCount,
+    settings.hoverDurationMs,
+    settings.interactionMode,
+    word,
+  ])
 
   useEffect(() => {
     if (settings.inputMode === 'mouse') {
@@ -162,7 +170,13 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       <div ref={containerRef} className="phaser-container" />
 
       <div className={`vision-status vision-${cameraStatus}`} role="status">
-        {statusLabel[cameraStatus]}
+        {cameraStatus === 'ready'
+          ? `${statusLabel.ready} · ${
+              settings.interactionMode === 'drag'
+                ? 'ชี้ค้างเพื่อจับ แล้วลากไปวาง'
+                : 'ชี้ค้างเพื่อเลือกตัวอักษร'
+            }`
+          : statusLabel[cameraStatus]}
       </div>
 
       {cameraStatus === 'error' && (
@@ -181,7 +195,7 @@ const statusLabel: Record<CameraStatus, string> = {
   demo: 'โหมดเมาส์สาธิต',
   requesting: 'กำลังขอสิทธิ์กล้อง…',
   'loading-model': 'เปิดกล้องแล้ว · กำลังเตรียม AI…',
-  ready: 'พบมือแล้ว · ชี้ค้างเพื่อเลือก',
+  ready: 'พบมือแล้ว',
   'no-hand': 'ยกมือให้อยู่ในภาพกล้อง',
   error: 'กล้องไม่พร้อม',
 }
