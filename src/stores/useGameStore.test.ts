@@ -28,6 +28,7 @@ const settings: GameSettings = {
   hoverDurationMs: 900,
   inputMode: 'mouse',
   performanceMode: 'smooth',
+  interactionMode: 'point',
 }
 
 const idleSession: GameSession = {
@@ -90,6 +91,7 @@ describe('useGameStore settings migration', () => {
       hoverDurationMs: 800,
       inputMode: 'camera',
       performanceMode: 'smooth',
+      interactionMode: 'point',
     })
     expect(migrated.words).toEqual(expect.arrayContaining(words))
   })
@@ -100,6 +102,16 @@ describe('useGameStore settings migration', () => {
       settings: { ...settings, performanceMode: 'fastest' },
     })
 
+    expect(migrated.settings.performanceMode).toBe('smooth')
+  })
+
+  it('แทนค่า interaction mode ที่ไม่รู้จักด้วยโหมดชี้อัตโนมัติ', () => {
+    const migrated = migratePersistedGameState({
+      words,
+      settings: { ...settings, interactionMode: 'unknown' },
+    })
+
+    expect(migrated.settings.interactionMode).toBe('point')
     expect(migrated.settings.performanceMode).toBe('smooth')
   })
 })

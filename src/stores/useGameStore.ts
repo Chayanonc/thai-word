@@ -20,6 +20,7 @@ const initialSettings: GameSettings = {
   hoverDurationMs: 900,
   inputMode: 'camera',
   performanceMode: 'smooth',
+  interactionMode: 'point',
 }
 
 interface GameStore {
@@ -51,6 +52,8 @@ export const migratePersistedGameState = (persistedState: unknown) => {
     ...persistedSettings,
     performanceMode:
       persistedSettings?.performanceMode === 'quality' ? 'quality' : 'smooth',
+    interactionMode:
+      persistedSettings?.interactionMode === 'drag' ? 'drag' : 'point',
   }
   const categoryExists =
     settings.category === 'ทั้งหมด' ||
@@ -169,7 +172,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: 'thai-hand-spelling-game',
       storage: createJSONStorage(() => localStorage),
-      version: 5,
+      version: 6,
       migrate: migratePersistedGameState,
       partialize: (state) => ({
         words: state.words,
