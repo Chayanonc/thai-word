@@ -18,6 +18,7 @@ export interface GameSettings {
   distractorCount: number
   hoverDurationMs: number
   inputMode: InputMode
+  performanceMode: PerformanceMode
 }
 
 export interface GameSession {

@@ -19,6 +19,7 @@ const initialSettings: GameSettings = {
   distractorCount: 2,
   hoverDurationMs: 900,
   inputMode: 'camera',
+  performanceMode: 'smooth',
 }
 
 interface GameStore {
@@ -40,6 +41,29 @@ interface GameStore {
 }
 
 type PersistedGameState = Pick<GameStore, 'words' | 'settings'>
+
+export const migratePersistedGameState = (persistedState: unknown) => {
+  const persisted = persistedState as Partial<PersistedGameState>
+  const words = syncDefaultWords(persisted.words ?? [])
+  const persistedSettings = persisted.settings as Partial<GameSettings> | undefined
+  const settings: GameSettings = {
+    ...initialSettings,
+    ...persistedSettings,
+    performanceMode:
+      persistedSettings?.performanceMode === 'quality' ? 'quality' : 'smooth',
+  }
+  const categoryExists =
+    settings.category === 'ทั้งหมด' ||
+    words.some((word) => word.category === settings.category)
+
+  return {
+    words,
+    settings: {
+      ...settings,
+      category: categoryExists ? settings.category : 'ทั้งหมด',
+    },
+  }
+}
 
 const shuffle = <T,>(items: T[]) => {
   const result = [...items]
@@ -145,21 +169,8 @@ export const useGameStore = create<GameStore>()(
     {
       name: 'thai-hand-spelling-game',
       storage: createJSONStorage(() => localStorage),
-      version: 4,
-      migrate: (persistedState) => {
-        const persisted = persistedState as Partial<PersistedGameState>
-        const words = syncDefaultWords(persisted.words ?? [])
-        const settings = persisted.settings ?? initialSettings
-        const categoryExists =
-          settings.category === 'ทั้งหมด' || words.some((word) => word.category === settings.category)
-        return {
-          words,
-          settings: {
-            ...settings,
-            category: categoryExists ? settings.category : 'ทั้งหมด',
-          },
-        }
-      },
+      version: 5,
+      migrate: migratePersistedGameState,
       partialize: (state) => ({
         words: state.words,
         settings: state.settings,
