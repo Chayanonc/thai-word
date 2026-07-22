@@ -6,6 +6,7 @@ import { HandTracker } from '../vision/HandTracker'
 import { PointerMapper } from '../vision/PointerMapper'
 import { PointerSource } from '../vision/PointerSource'
 import { PointerSmoother } from '../vision/PointerSmoother'
+import { getHandTrackingProfile } from '../vision/handTrackingPerformance'
 
 interface GameHostProps {
   word: WordEntry
@@ -66,6 +67,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       return
     }
 
+    const profile = getHandTrackingProfile(settings.performanceMode)
     const video = videoRef.current
     const container = containerRef.current
     if (!video || !container) return
@@ -74,7 +76,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
     let tracker: HandTracker | null = null
     let cancelled = false
     const mapper = new PointerMapper()
-    const smoother = new PointerSmoother()
+    const smoother = new PointerSmoother(profile.smoothingAlpha)
 
     const startCamera = async () => {
       setCameraStatus('requesting')
@@ -85,8 +87,8 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
         }
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: profile.width, max: profile.width },
+            height: { ideal: profile.height, max: profile.height },
             facingMode: 'user',
           },
           audio: false,
@@ -123,7 +125,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
             setCameraError(message)
             setCameraStatus('error')
           },
-        })
+        }, profile.detectionIntervalMs)
         tracker.start()
       } catch (error) {
         if (cancelled) return
@@ -141,7 +143,7 @@ export function GameHost({ word, settings, onWrong, onComplete, onUseMouse }: Ga
       video.srcObject = null
       pointerRef.current.clear()
     }
-  }, [settings.inputMode])
+  }, [settings.inputMode, settings.performanceMode])
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (settings.inputMode !== 'mouse') return
