@@ -1,5 +1,6 @@
 export type Difficulty = 'easy' | 'medium' | 'hard'
 export type InputMode = 'camera' | 'mouse'
+export type PerformanceMode = 'smooth' | 'quality'
 export type GameStatus = 'idle' | 'playing' | 'between-turns' | 'completed'
 
 export interface WordEntry {
