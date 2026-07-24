@@ -169,11 +169,11 @@ p {
 
 .setup-page {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(520px, 1.1fr);
-  align-items: center;
-  gap: clamp(42px, 7vw, 94px);
-  min-height: calc(100vh - 76px);
-  padding-top: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(440px, 1.05fr);
+  align-items: stretch;
+  gap: clamp(24px, 4vw, 48px);
+  min-height: calc(100vh - 110px);
+  padding: 10px 0 40px;
 }
 
 .hero h1 {

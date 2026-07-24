@@ -23,8 +23,14 @@ import {
   X,
 } from 'lucide-react'
 import { type FormEvent, useMemo, useRef, useState } from 'react'
+import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { Card, CardContent } from '../components/ui/card'
 import { GlassPanel } from '../components/ui/glass-panel'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip'
 import { getOrderedCategories } from '../data/defaultWords'
 import { autoTokenizeArray } from '../features/game/domain/autoTokenize'
 import { WordSpeechService } from '../features/game/audio/WordSpeechService'
@@ -345,10 +351,10 @@ function WordsPage() {
       {/* Page Header Banner */}
       <section className="page-intro">
         <div>
-          <div className="eyebrow">
+          <Badge variant="secondary" className="mb-2 bg-violet-100/90 text-violet-700 hover:bg-violet-100 px-3 py-1 font-semibold border border-violet-200">
             <BookOpen className="inline-block size-3.5 mr-1 text-violet-600" />
             คลังคำศัพท์ของคุณครู
-          </div>
+          </Badge>
           <h1>จัดการและเพิ่มชุดคำศัพท์</h1>
           <p>
             ปรับแต่งหมวดหมู่ กำหนดลำดับการผสมคำ และตัวอักษรหลอกเพื่อให้เหมาะกับบทเรียนในชั้นเรียน
@@ -356,9 +362,9 @@ function WordsPage() {
         </div>
 
         {/* Action Toolbar */}
-        <div className="toolbar">
+        <div className="toolbar flex items-center gap-2">
           <Button
-            className="bg-violet-600 hover:bg-violet-700 text-white"
+            className="bg-violet-600 hover:bg-violet-700 text-white font-bold"
             onClick={() => {
               resetForm()
               setIsFormOpen(!isFormOpen)
@@ -368,12 +374,12 @@ function WordsPage() {
             เพิ่มคำศัพท์ใหม่
           </Button>
 
-          <Button variant="glass" size="sm" onClick={exportWords}>
+          <Button variant="outline" size="sm" onClick={exportWords}>
             <Download className="size-4 mr-1" />
             ส่งออก JSON
           </Button>
 
-          <Button variant="glass" size="sm" onClick={() => importRef.current?.click()}>
+          <Button variant="outline" size="sm" onClick={() => importRef.current?.click()}>
             <Upload className="size-4 mr-1" />
             นำเข้า JSON
           </Button>
@@ -388,62 +394,68 @@ function WordsPage() {
       </section>
 
       {/* Stats Summary Cards */}
-      <div className="words-stats-row">
-        <div className="stat-card">
-          <div className="stat-icon bg-violet-100 text-violet-700">
-            <Layers className="size-5" />
-          </div>
-          <div>
-            <span className="stat-number">{words.length}</span>
-            <span className="stat-label">คำศัพท์ทั้งหมด</span>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon bg-indigo-100 text-indigo-700">
-            <BookOpen className="size-5" />
-          </div>
-          <div>
-            <span className="stat-number">{categories.length - 1}</span>
-            <span className="stat-label">หมวดหมู่</span>
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-icon bg-emerald-100 text-emerald-700">
-            <Sparkles className="size-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5 text-xs font-semibold">
-              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">ง่าย: {difficultyStats.easy}</span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">กลาง: {difficultyStats.medium}</span>
-              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">ยาก: {difficultyStats.hard}</span>
+      <div className="words-stats-row grid grid-cols-3 gap-4 my-6">
+        <Card className="stat-card border-slate-200 bg-white/90 shadow-sm">
+          <CardContent className="p-4 flex items-center gap-3.5">
+            <div className="stat-icon bg-violet-100 text-violet-700 p-3 rounded-xl">
+              <Layers className="size-5" />
             </div>
-            <span className="stat-label mt-1">สถิติระดับความยาก</span>
-          </div>
-        </div>
+            <div>
+              <span className="stat-number text-2xl font-extrabold text-slate-800 block">{words.length}</span>
+              <span className="stat-label text-xs text-slate-500 font-medium">คำศัพท์ทั้งหมด</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="stat-card border-slate-200 bg-white/90 shadow-sm">
+          <CardContent className="p-4 flex items-center gap-3.5">
+            <div className="stat-icon bg-indigo-100 text-indigo-700 p-3 rounded-xl">
+              <BookOpen className="size-5" />
+            </div>
+            <div>
+              <span className="stat-number text-2xl font-extrabold text-slate-800 block">{categories.length - 1}</span>
+              <span className="stat-label text-xs text-slate-500 font-medium">หมวดหมู่</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="stat-card border-slate-200 bg-white/90 shadow-sm">
+          <CardContent className="p-4 flex items-center gap-3.5">
+            <div className="stat-icon bg-emerald-100 text-emerald-700 p-3 rounded-xl">
+              <Sparkles className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <Badge variant="outline" className="bg-emerald-50 text-emerald-800 border-emerald-200">ง่าย: {difficultyStats.easy}</Badge>
+                <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200">กลาง: {difficultyStats.medium}</Badge>
+                <Badge variant="outline" className="bg-rose-50 text-rose-800 border-rose-200">ยาก: {difficultyStats.hard}</Badge>
+              </div>
+              <span className="stat-label text-xs text-slate-500 font-medium mt-1 block">สถิติระดับความยาก</span>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Message notification */}
       {message && (
-        <div className="inline-message" role="status">
+        <div className="inline-message flex items-center gap-2 p-3 rounded-xl bg-violet-50 border border-violet-200 text-violet-900 text-sm mb-6" role="status">
           <Sparkles className="size-4 text-violet-600 shrink-0" />
           <span>{message}</span>
-          <button className="ml-auto text-slate-400 hover:text-slate-600" onClick={() => setMessage('')}>
+          <Button variant="ghost" size="sm" className="ml-auto h-6 w-6 p-0 text-slate-400 hover:text-slate-600" onClick={() => setMessage('')}>
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Word Add / Edit Form Panel */}
       {(isFormOpen || editingId) && (
-        <GlassPanel className="word-editor-card" aria-labelledby="word-editor-heading">
-          <div className="section-heading compact justify-between">
+        <GlassPanel className="word-editor-card mb-8 p-6" aria-labelledby="word-editor-heading">
+          <div className="section-heading compact flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <span className="step-badge">{editingId ? '✎' : '+'}</span>
               <div>
-                <h2 id="word-editor-heading">{editingId ? 'แก้ไขคำศัพท์' : 'เพิ่มคำศัพท์ใหม่'}</h2>
-                <p>พิมพ์คำศัพท์ ระบบจะสปลิตลำดับตัวอักษรให้อัตโนมัติ</p>
+                <h2 id="word-editor-heading" className="text-xl font-bold text-slate-800">{editingId ? 'แก้ไขคำศัพท์' : 'เพิ่มคำศัพท์ใหม่'}</h2>
+                <p className="text-xs text-slate-500">พิมพ์คำศัพท์ ระบบจะสปลิตลำดับตัวอักษรให้อัตโนมัติ</p>
               </div>
             </div>
             <Button variant="ghost" size="sm" onClick={resetForm}>
@@ -451,59 +463,65 @@ function WordsPage() {
             </Button>
           </div>
 
-          <form className="word-form" onSubmit={submitWord}>
+          <form className="word-form grid grid-cols-2 gap-4" onSubmit={submitWord}>
             {/* Word Input */}
-            <label className="field col-span-2 sm:col-span-1">
-              <span>คำศัพท์ (ภาษาไทย)</span>
-              <input
+            <div className="field col-span-2 sm:col-span-1 space-y-1.5">
+              <Label className="font-semibold text-slate-700">คำศัพท์ (ภาษาไทย)</Label>
+              <Input
                 value={form.text}
                 onChange={(event) => updateField('text', event.target.value)}
                 placeholder="เช่น มะนาว"
+                className="h-11"
               />
-            </label>
+            </div>
 
             {/* Category Input & Quick Chips */}
-            <div className="field col-span-2 sm:col-span-1">
-              <span>หมวดหมู่คำศัพท์</span>
-              <input
+            <div className="field col-span-2 sm:col-span-1 space-y-1.5">
+              <Label className="font-semibold text-slate-700">หมวดหมู่คำศัพท์</Label>
+              <Input
                 value={form.category}
                 onChange={(event) => updateField('category', event.target.value)}
                 placeholder="เช่น ผลไม้"
+                className="h-11"
               />
-              <div className="quick-category-chips">
+              <div className="quick-category-chips flex flex-wrap items-center gap-1.5 mt-2">
                 <span className="text-xs text-slate-500 font-medium">หมวดที่มีอยู่:</span>
                 {categories.filter((c) => c !== 'ทั้งหมด').map((cat) => {
                   const count = categoryCounts[cat] || 0
                   return (
-                    <button
+                    <Button
                       key={cat}
                       type="button"
-                      className={`quick-chip ${form.category === cat ? 'active' : ''}`}
+                      variant={form.category === cat ? 'secondary' : 'outline'}
+                      size="sm"
+                      className={`quick-chip text-xs h-7 px-2.5 rounded-full ${form.category === cat ? 'bg-violet-100 text-violet-800 border-violet-300 font-bold' : ''}`}
                       onClick={() => updateField('category', cat)}
                     >
                       <span>{cat}</span>
-                      <span className="text-[10px] ml-0.5 opacity-75">({count})</span>
-                    </button>
+                      <span className="text-[10px] ml-1 opacity-75">({count})</span>
+                    </Button>
                   )
                 })}
               </div>
             </div>
 
             {/* Interactive Visual Token Builder */}
-            <div className="field col-span-2">
+            <div className="field col-span-2 space-y-1.5">
               <div className="flex items-center justify-between mb-1">
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+                <Label className="font-semibold text-slate-800 flex items-center gap-1.5">
                   <Layers className="size-4 text-violet-600" />
                   ลำดับตัวอักษรที่ต้องเลือก (เรียงตามลำดับ)
-                </span>
+                </Label>
 
-                <button
+                <Button
                   type="button"
-                  className="text-xs text-violet-700 hover:underline flex items-center gap-1 font-semibold"
+                  variant="link"
+                  size="sm"
+                  className="text-xs text-violet-700 hover:underline p-0 h-auto font-semibold"
                   onClick={() => setTokenEditorMode(tokenEditorMode === 'visual' ? 'text' : 'visual')}
                 >
                   {tokenEditorMode === 'visual' ? '📝 สลับเป็นโหมดพิมพ์คั่น |' : '🎨 สลับเป็นโหมดไทล์รูปภาพ'}
-                </button>
+                </Button>
               </div>
 
               {tokenEditorMode === 'visual' ? (
@@ -555,10 +573,10 @@ function WordsPage() {
                   </div>
 
                   {/* Token Editor Toolbar */}
-                  <div className="token-editor-toolbar">
+                  <div className="token-editor-toolbar flex items-center justify-between gap-2 mt-3">
                     {/* Add Custom Character Input */}
-                    <div className="quick-add-token">
-                      <input
+                    <div className="quick-add-token flex items-center gap-1.5">
+                      <Input
                         type="text"
                         value={customCharInput}
                         onChange={(e) => setCustomCharInput(e.target.value)}
@@ -569,48 +587,53 @@ function WordsPage() {
                           }
                         }}
                         placeholder="พิมพ์ตัวอักษรเพิ่ม..."
-                        className="quick-char-input"
+                        className="quick-char-input h-9 w-36 text-xs"
                       />
-                      <button
+                      <Button
                         type="button"
-                        className="quick-add-btn"
+                        size="sm"
+                        className="h-9 px-3 text-xs bg-violet-600 hover:bg-violet-700 text-white"
                         onClick={addCustomToken}
                       >
-                        <Plus className="size-3.5" />
+                        <Plus className="size-3.5 mr-1" />
                         เพิ่ม
-                      </button>
+                      </Button>
                     </div>
 
                     {/* Presets / Reset Actions */}
                     <div className="flex items-center gap-1.5 ml-auto">
-                      <button
+                      <Button
                         type="button"
-                        className="token-action-chip"
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-9"
                         onClick={handleAutoTokenize}
                       >
-                        <Sparkles className="size-3.5 text-violet-600" />
+                        <Sparkles className="size-3.5 text-violet-600 mr-1" />
                         แยกตามคำศัพท์
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className="token-action-chip text-rose-700 hover:bg-rose-50"
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-9 text-rose-700 hover:bg-rose-50 border-rose-200"
                         onClick={() => syncTokens([])}
                       >
-                        <Trash2 className="size-3.5 text-rose-500" />
+                        <Trash2 className="size-3.5 text-rose-500 mr-1" />
                         ล้างไทล์ทั้งหมด
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
                   {/* Quick Thai Tone Marks & Vowels Palette */}
-                  <div className="thai-palette-container">
-                    <div className="palette-group">
-                      <span className="palette-label">วรรณยุกต์:</span>
+                  <div className="thai-palette-container mt-3 pt-3 border-t border-dashed border-slate-200 space-y-2">
+                    <div className="palette-group flex flex-wrap items-center gap-1">
+                      <span className="palette-label text-xs font-bold text-slate-500 min-w-16">วรรณยุกต์:</span>
                       {THAI_TONE_MARKS.map((mark) => (
                         <button
                           key={mark}
                           type="button"
-                          className="palette-char-btn"
+                          className="palette-char-btn size-7 rounded border border-slate-200 bg-white font-bold text-sm hover:border-violet-400 hover:bg-violet-50 text-slate-800"
                           onClick={() => appendToken(mark)}
                           title={`เพิ่มวรรณยุกต์ ${mark}`}
                         >
@@ -618,13 +641,13 @@ function WordsPage() {
                         </button>
                       ))}
                     </div>
-                    <div className="palette-group">
-                      <span className="palette-label">สระไทย:</span>
+                    <div className="palette-group flex flex-wrap items-center gap-1">
+                      <span className="palette-label text-xs font-bold text-slate-500 min-w-16">สระไทย:</span>
                       {THAI_VOWELS.map((vowel) => (
                         <button
                           key={vowel}
                           type="button"
-                          className="palette-char-btn"
+                          className="palette-char-btn size-7 rounded border border-slate-200 bg-white font-bold text-sm hover:border-violet-400 hover:bg-violet-50 text-slate-800"
                           onClick={() => appendToken(vowel)}
                           title={`เพิ่มสระ ${vowel}`}
                         >
@@ -637,34 +660,37 @@ function WordsPage() {
               ) : (
                 /* Raw Pipe String Input Fallback */
                 <div>
-                  <input
+                  <Input
                     value={form.tokens}
                     onChange={(event) => {
                       updateField('tokens', event.target.value)
                       setTokenTiles(parseList(event.target.value))
                     }}
                     placeholder="ม | ะ | น | า | ว"
+                    className="h-11"
                   />
-                  <small>ใช้เครื่องหมาย | คั่นแต่ละตัวอักษร</small>
+                  <small className="text-slate-500 text-xs mt-1 block">ใช้เครื่องหมาย | คั่นแต่ละตัวอักษร</small>
                 </div>
               )}
             </div>
 
             {/* Distractors Input with Visual Builder */}
-            <div className="field col-span-2">
+            <div className="field col-span-2 space-y-1.5">
               <div className="flex items-center justify-between mb-1">
-                <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+                <Label className="font-semibold text-slate-800 flex items-center gap-1.5">
                   <Sparkles className="size-4 text-amber-600" />
                   ตัวอักษรหลอก (Distractor Tiles)
-                </span>
+                </Label>
 
-                <button
+                <Button
                   type="button"
-                  className="text-xs text-violet-700 hover:underline flex items-center gap-1 font-semibold"
+                  variant="link"
+                  size="sm"
+                  className="text-xs text-violet-700 hover:underline p-0 h-auto font-semibold"
                   onClick={() => setDistractorEditorMode(distractorEditorMode === 'visual' ? 'text' : 'visual')}
                 >
                   {distractorEditorMode === 'visual' ? '📝 สลับเป็นโหมดพิมพ์คั่น |' : '🎨 สลับเป็นโหมดไทล์รูปภาพ'}
-                </button>
+                </Button>
               </div>
 
               {distractorEditorMode === 'visual' ? (
@@ -716,10 +742,10 @@ function WordsPage() {
                   </div>
 
                   {/* Distractor Editor Toolbar */}
-                  <div className="token-editor-toolbar">
+                  <div className="token-editor-toolbar flex items-center justify-between gap-2 mt-3">
                     {/* Quick Add Custom Distractor Input */}
-                    <div className="quick-add-token">
-                      <input
+                    <div className="quick-add-token flex items-center gap-1.5">
+                      <Input
                         type="text"
                         value={customDistractorInput}
                         onChange={(e) => setCustomDistractorInput(e.target.value)}
@@ -730,48 +756,53 @@ function WordsPage() {
                           }
                         }}
                         placeholder="พิมพ์ตัวหลอกเพิ่ม..."
-                        className="quick-char-input"
+                        className="quick-char-input h-9 w-36 text-xs"
                       />
-                      <button
+                      <Button
                         type="button"
-                        className="quick-add-btn bg-amber-600 hover:bg-amber-700"
+                        size="sm"
+                        className="h-9 px-3 text-xs bg-amber-600 hover:bg-amber-700 text-white"
                         onClick={addCustomDistractorToken}
                       >
-                        <Plus className="size-3.5" />
+                        <Plus className="size-3.5 mr-1" />
                         เพิ่ม
-                      </button>
+                      </Button>
                     </div>
 
                     {/* Presets & Random Actions */}
                     <div className="flex items-center gap-1.5 ml-auto">
-                      <button
+                      <Button
                         type="button"
-                        className="token-action-chip text-amber-800 bg-amber-100/80 hover:bg-amber-200 border-amber-300"
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-9 text-amber-800 bg-amber-100/80 hover:bg-amber-200 border-amber-300"
                         onClick={handleRandomDistractors}
                       >
-                        <Sparkles className="size-3.5 text-amber-600" />
+                        <Sparkles className="size-3.5 text-amber-600 mr-1" />
                         🎲 สุ่มตัวหลอก +3 ตัว
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
-                        className="token-action-chip text-rose-700 hover:bg-rose-50"
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-9 text-rose-700 hover:bg-rose-50 border-rose-200"
                         onClick={() => syncDistractors([])}
                       >
-                        <Trash2 className="size-3.5 text-rose-500" />
+                        <Trash2 className="size-3.5 text-rose-500 mr-1" />
                         ล้างตัวหลอกทั้งหมด
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
                   {/* Thai Tone Marks & Vowels Palette for Distractors */}
-                  <div className="thai-palette-container">
-                    <div className="palette-group">
-                      <span className="palette-label">วรรณยุกต์:</span>
+                  <div className="thai-palette-container mt-3 pt-3 border-t border-dashed border-amber-200 space-y-2">
+                    <div className="palette-group flex flex-wrap items-center gap-1">
+                      <span className="palette-label text-xs font-bold text-slate-500 min-w-16">วรรณยุกต์:</span>
                       {THAI_TONE_MARKS.map((mark) => (
                         <button
                           key={`d-mark-${mark}`}
                           type="button"
-                          className="palette-char-btn"
+                          className="palette-char-btn size-7 rounded border border-slate-200 bg-white font-bold text-sm hover:border-amber-400 hover:bg-amber-50 text-slate-800"
                           onClick={() => appendDistractorToken(mark)}
                           title={`เพิ่มวรรณยุกต์หลอก ${mark}`}
                         >
@@ -779,13 +810,13 @@ function WordsPage() {
                         </button>
                       ))}
                     </div>
-                    <div className="palette-group">
-                      <span className="palette-label">สระไทย:</span>
+                    <div className="palette-group flex flex-wrap items-center gap-1">
+                      <span className="palette-label text-xs font-bold text-slate-500 min-w-16">สระไทย:</span>
                       {THAI_VOWELS.map((vowel) => (
                         <button
                           key={`d-vowel-${vowel}`}
                           type="button"
-                          className="palette-char-btn"
+                          className="palette-char-btn size-7 rounded border border-slate-200 bg-white font-bold text-sm hover:border-amber-400 hover:bg-amber-50 text-slate-800"
                           onClick={() => appendDistractorToken(vowel)}
                           title={`เพิ่มสระหลอก ${vowel}`}
                         >
@@ -798,40 +829,43 @@ function WordsPage() {
               ) : (
                 /* Raw Pipe String Input Fallback */
                 <div>
-                  <input
+                  <Input
                     value={form.distractors}
                     onChange={(event) => {
                       updateField('distractors', event.target.value)
                       setDistractorTiles(parseList(event.target.value))
                     }}
                     placeholder="ก | ข | อ | เ"
+                    className="h-11"
                   />
-                  <small>ใช้เครื่องหมาย | คั่นแต่ละตัว</small>
+                  <small className="text-slate-500 text-xs mt-1 block">ใช้เครื่องหมาย | คั่นแต่ละตัว</small>
                 </div>
               )}
             </div>
 
             {/* Difficulty Selector Pills */}
-            <div className="field col-span-2 sm:col-span-1">
-              <span>ระดับความยาก</span>
-              <div className="difficulty-pill-selector">
+            <div className="field col-span-2 sm:col-span-1 space-y-1.5">
+              <Label className="font-semibold text-slate-700">ระดับความยาก</Label>
+              <div className="difficulty-pill-selector flex gap-2">
                 {(['easy', 'medium', 'hard'] as const).map((diff) => (
-                  <button
+                  <Button
                     key={diff}
                     type="button"
-                    className={`difficulty-pill diff-${diff} ${form.difficulty === diff ? 'selected' : ''}`}
+                    variant={form.difficulty === diff ? 'default' : 'outline'}
+                    size="sm"
+                    className={`difficulty-pill flex-1 h-11 font-bold diff-${diff} ${form.difficulty === diff ? 'selected' : ''}`}
                     onClick={() => updateField('difficulty', diff)}
                   >
                     {difficultyLabel[diff]}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
 
             {/* Form Actions */}
-            <div className="form-actions col-span-2 flex items-center gap-2 mt-2">
-              <Button type="submit" className="bg-violet-600 hover:bg-violet-700 text-white">
-                <Check className="size-4 mr-1" />
+            <div className="form-actions col-span-2 flex items-center gap-2 mt-4 pt-2 border-t border-slate-100">
+              <Button type="submit" className="bg-violet-600 hover:bg-violet-700 text-white font-bold px-6">
+                <Check className="size-4 mr-1.5" />
                 {editingId ? 'บันทึกการแก้ไข' : 'เพิ่มคำศัพท์'}
               </Button>
               <Button type="button" variant="ghost" onClick={resetForm}>
@@ -844,45 +878,37 @@ function WordsPage() {
 
       {/* Main Words Library Control Bar */}
       <section className="word-library" aria-labelledby="library-heading">
-        <div className="library-header-bar">
+        <div className="library-header-bar flex flex-wrap items-center justify-between gap-4 mb-6">
           {/* Left: Section Title */}
           <div>
             <h2 id="library-heading" className="text-xl font-bold text-slate-800 flex items-center gap-2">
               <FolderPlus className="size-5 text-violet-600" />
               คลังคำศัพท์ ({filteredWords.length})
             </h2>
-            <p className="text-sm text-slate-500">เลือกหมวดหมู่ด้านล่าง หรือค้นหาคำศัพท์</p>
+            <p className="text-sm text-slate-500 m-0">เลือกหมวดหมู่ด้านล่าง หรือค้นหาคำศัพท์</p>
           </div>
 
           {/* Right: Controls & View Switcher */}
           <div className="flex items-center gap-3">
-            {/* View Mode Toggle */}
-            <div className="view-mode-toggle">
-              <button
-                type="button"
-                className={`toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                onClick={() => setViewMode('grid')}
-                title="มุมมองแบบการ์ดคำศัพท์"
-              >
-                <Grid className="size-4" />
-                <span>การ์ด</span>
-              </button>
-              <button
-                type="button"
-                className={`toggle-btn ${viewMode === 'grouped' ? 'active' : ''}`}
-                onClick={() => setViewMode('grouped')}
-                title="มุมมองแยกตามหมวดหมู่"
-              >
-                <List className="size-4" />
-                <span>แยกหมวดหมู่</span>
-              </button>
-            </div>
+            {/* View Mode Switcher with Shadcn Tabs */}
+            <Tabs value={viewMode} onValueChange={(val) => setViewMode(val as 'grid' | 'grouped')}>
+              <TabsList className="bg-slate-100 p-1">
+                <TabsTrigger value="grid" className="text-xs font-semibold px-3 py-1.5">
+                  <Grid className="size-3.5 mr-1" />
+                  การ์ด
+                </TabsTrigger>
+                <TabsTrigger value="grouped" className="text-xs font-semibold px-3 py-1.5">
+                  <List className="size-3.5 mr-1" />
+                  แยกหมวดหมู่
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
             {/* Restore Defaults */}
             <Button
               variant="ghost"
               size="sm"
-              className="text-amber-700 hover:bg-amber-50"
+              className="text-amber-700 hover:bg-amber-50 font-semibold text-xs"
               onClick={() => {
                 if (window.confirm('คืนคำศัพท์ตัวอย่างทั้งหมดใช่หรือไม่? คำที่เพิ่มเองจะถูกแทนที่')) {
                   restoreDefaultWords()
@@ -897,44 +923,49 @@ function WordsPage() {
         </div>
 
         {/* Search Bar & Category Navigation Bar */}
-        <div className="filter-controls-row">
+        <div className="filter-controls-row space-y-3 mb-6">
           {/* Search Box */}
-          <div className="search-box">
-            <Search className="search-icon size-4 text-slate-400" />
-            <input
+          <div className="search-box relative w-full">
+            <Search className="search-icon size-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ค้นหาคำศัพท์, ตัวอักษร, หรือหมวดหมู่..."
+              className="pl-10 pr-10 h-11 bg-white shadow-xs"
             />
             {searchQuery && (
-              <button
-                className="clear-search-btn"
+              <Button
+                variant="ghost"
+                size="sm"
+                className="clear-search-btn absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 p-0 rounded-full text-slate-400 hover:text-slate-600"
                 onClick={() => setSearchQuery('')}
                 aria-label="ล้างการค้นหา"
               >
                 <X className="size-3.5" />
-              </button>
+              </Button>
             )}
           </div>
 
           {/* Category Tabs Scroll Bar */}
-          <div className="category-tabs-bar">
+          <div className="category-tabs-bar flex items-center gap-2 overflow-x-auto pb-2">
             {categories.map((cat) => {
               const isSelected = selectedCategory === cat
               const count = categoryCounts[cat] || 0
               return (
-                <button
+                <Button
                   key={cat}
                   type="button"
-                  className={`category-tab ${isSelected ? 'active' : ''}`}
+                  variant={isSelected ? 'default' : 'outline'}
+                  size="sm"
+                  className={`category-tab rounded-full px-4 h-9 font-semibold text-xs shrink-0 ${isSelected ? 'bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20' : 'bg-white text-slate-700'}`}
                   onClick={() => setSelectedCategory(cat)}
                 >
                   <span>{cat}</span>
-                  <span className={`cat-count-badge ${isSelected ? 'active' : ''}`}>
+                  <Badge variant={isSelected ? 'secondary' : 'outline'} className={`ml-1.5 text-[10px] px-1.5 py-0 ${isSelected ? 'bg-white/20 text-white border-transparent' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                     {count}
-                  </span>
-                </button>
+                  </Badge>
+                </Button>
               )
             })}
           </div>
@@ -944,7 +975,7 @@ function WordsPage() {
         {filteredWords.length > 0 ? (
           viewMode === 'grid' ? (
             /* Grid View */
-            <div className="word-grid mt-4">
+            <div className="word-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-4">
               {filteredWords.map((word) => (
                 <WordCard
                   key={word.id}
@@ -958,7 +989,7 @@ function WordsPage() {
             </div>
           ) : (
             /* Grouped View (Grouped by Category) */
-            <div className="grouped-category-list mt-4">
+            <div className="grouped-category-list space-y-4 mt-4">
               {Object.entries(groupedWords).map(([catName, catWords]) => (
                 <CategoryGroupSection
                   key={catName}
@@ -973,15 +1004,15 @@ function WordsPage() {
             </div>
           )
         ) : (
-          <div className="empty-word-library mt-6">
+          <div className="empty-word-library p-12 text-center border-2 border-dashed border-slate-200 rounded-3xl bg-white/60">
             <BookOpen className="size-10 text-slate-300 mx-auto mb-2" />
-            <h3>ไม่พบคำศัพท์ที่ตรงกับการค้นหา</h3>
-            <p>ลองเปลี่ยนหมวดหมู่ หรือพิมพ์คำค้นหาอื่น</p>
+            <h3 className="text-base font-bold text-slate-800 m-0">ไม่พบคำศัพท์ที่ตรงกับการค้นหา</h3>
+            <p className="text-xs text-slate-500 mt-1 m-0">ลองเปลี่ยนหมวดหมู่ หรือพิมพ์คำค้นหาอื่น</p>
             {searchQuery && (
               <Button
-                variant="glass"
+                variant="outline"
                 size="sm"
-                className="mt-3"
+                className="mt-4 font-semibold"
                 onClick={() => setSearchQuery('')}
               >
                 ล้างคำค้นหา
@@ -994,7 +1025,7 @@ function WordsPage() {
   )
 }
 
-/* Individual Word Card Component */
+/* Individual Word Card Component with Shadcn UI Card, Badge, Tooltip */
 interface WordCardProps {
   word: WordEntry
   isPlayingAudio: boolean
@@ -1005,77 +1036,92 @@ interface WordCardProps {
 
 function WordCard({ word, isPlayingAudio, onSpeech, onEdit, onRemove }: WordCardProps) {
   return (
-    <article className="word-card">
-      <div className="word-card-top">
-        <div className="flex items-center gap-2">
-          <h3>{word.text}</h3>
-          <button
-            type="button"
-            className={`audio-speech-btn ${isPlayingAudio ? 'playing' : ''}`}
-            onClick={() => onSpeech(word.text)}
-            title="ฟังเสียงอ่าน"
-            aria-label={`ฟังเสียงอ่านคำว่า ${word.text}`}
-          >
-            <Volume2 className="size-4" />
-          </button>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className={`difficulty-badge difficulty-${word.difficulty}`}>
-            {difficultyLabel[word.difficulty]}
-          </span>
-          <span className="category-chip">
-            <Tag className="size-3 mr-1" />
-            {word.category}
-          </span>
-        </div>
-      </div>
+    <Card className="word-card border-slate-200 bg-white hover:border-slate-300 shadow-sm hover:shadow-md transition-all flex flex-col justify-between p-4">
+      <div>
+        <div className="word-card-top flex items-start justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <h3 className="text-xl font-bold text-slate-800 m-0">{word.text}</h3>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={`audio-speech-btn h-8 w-8 p-0 rounded-full ${isPlayingAudio ? 'bg-violet-600 text-white border-violet-600 animate-pulse' : 'text-violet-700 bg-violet-50 hover:bg-violet-100 border-violet-200'}`}
+                  onClick={() => onSpeech(word.text)}
+                  aria-label={`ฟังเสียงอ่านคำว่า ${word.text}`}
+                >
+                  <Volume2 className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <span>ฟังเสียงอ่าน</span>
+              </TooltipContent>
+            </Tooltip>
+          </div>
 
-      {/* Answer Tokens */}
-      <div className="token-section">
-        <span className="text-xs font-semibold text-slate-500">ลำดับการผสมคำ:</span>
-        <div className="token-row" aria-label={`ลำดับตัวอักษร ${word.answerTokens.join(' ')}`}>
-          {word.answerTokens.map((token, index) => (
-            <span key={`${token}-${index}`} className="token-chip">
-              {token}
-            </span>
-          ))}
+          <div className="flex items-center gap-1">
+            <Badge variant="secondary" className={`difficulty-badge text-[10px] font-bold px-2 py-0.5 difficulty-${word.difficulty}`}>
+              {difficultyLabel[word.difficulty]}
+            </Badge>
+            <Badge variant="outline" className="category-chip text-[10px] font-medium bg-slate-50 text-slate-600 border-slate-200">
+              <Tag className="size-2.5 mr-1" />
+              {word.category}
+            </Badge>
+          </div>
         </div>
-      </div>
 
-      {/* Distractors */}
-      {word.distractors.length > 0 && (
-        <div className="distractor-section">
-          <span className="text-xs text-slate-400">ตัวหลอก:</span>
-          <div className="distractor-chips">
-            {word.distractors.map((d, i) => (
-              <span key={`${d}-${i}`} className="distractor-chip">
-                {d}
-              </span>
+        {/* Answer Tokens */}
+        <div className="token-section my-3">
+          <span className="text-[11px] font-semibold text-slate-500 block mb-1">ลำดับการผสมคำ:</span>
+          <div className="token-row flex flex-wrap gap-1.5" aria-label={`ลำดับตัวอักษร ${word.answerTokens.join(' ')}`}>
+            {word.answerTokens.map((token, index) => (
+              <Badge key={`${token}-${index}`} variant="outline" className="token-chip bg-slate-50 border-slate-300 text-violet-800 font-bold text-sm min-w-8 h-8 flex items-center justify-center rounded-lg shadow-xs">
+                {token}
+              </Badge>
             ))}
           </div>
         </div>
-      )}
+
+        {/* Distractors */}
+        {word.distractors.length > 0 && (
+          <div className="distractor-section flex items-center gap-1.5 my-2">
+            <span className="text-[11px] text-slate-400 font-medium">ตัวหลอก:</span>
+            <div className="distractor-chips flex flex-wrap gap-1">
+              {word.distractors.map((d, i) => (
+                <Badge key={`${d}-${i}`} variant="secondary" className="distractor-chip text-[11px] bg-slate-100 text-slate-600 font-semibold px-1.5 py-0 rounded">
+                  {d}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Card Footer Actions */}
-      <div className="word-actions">
-        <button
+      <div className="word-actions flex items-center justify-end gap-1.5 pt-3 mt-3 border-t border-slate-100">
+        <Button
           type="button"
-          className="action-btn edit-btn"
+          variant="outline"
+          size="sm"
+          className="action-btn edit-btn h-8 px-2.5 text-xs font-semibold text-slate-700 hover:text-violet-700 hover:bg-violet-50 hover:border-violet-200"
           onClick={() => onEdit(word)}
         >
-          <Pencil className="size-3.5" />
+          <Pencil className="size-3.5 mr-1" />
           <span>แก้ไข</span>
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="action-btn delete-btn"
+          variant="outline"
+          size="sm"
+          className="action-btn delete-btn h-8 px-2.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 hover:border-rose-200"
           onClick={() => onRemove(word)}
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 className="size-3.5 mr-1" />
           <span>ลบ</span>
-        </button>
+        </Button>
       </div>
-    </article>
+    </Card>
   )
 }
 
@@ -1100,35 +1146,39 @@ function CategoryGroupSection({
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <div className="category-group-section">
+    <Card className="category-group-section border-slate-200 bg-white overflow-hidden shadow-xs">
       <button
         type="button"
-        className="category-group-header"
+        className="category-group-header w-full flex items-center justify-between p-4 bg-slate-50/80 hover:bg-violet-50/50 transition-colors border-0 text-left"
         onClick={() => setIsOpen(!isOpen)}
       >
         <div className="flex items-center gap-2">
           <BookOpen className="size-4 text-violet-600" />
-          <h3 className="font-bold text-slate-800 text-base">{categoryName}</h3>
-          <span className="category-group-count">{words.length} คำ</span>
+          <h3 className="font-bold text-slate-800 text-base m-0">{categoryName}</h3>
+          <Badge variant="secondary" className="category-group-count bg-white text-violet-700 border border-slate-200 text-xs px-2 py-0.5">
+            {words.length} คำ
+          </Badge>
         </div>
         {isOpen ? <ChevronUp className="size-4 text-slate-400" /> : <ChevronDown className="size-4 text-slate-400" />}
       </button>
 
       {isOpen && (
-        <div className="word-grid p-4 pt-2">
-          {words.map((word) => (
-            <WordCard
-              key={word.id}
-              word={word}
-              isPlayingAudio={activeAudioWord === word.text}
-              onSpeech={onSpeech}
-              onEdit={onEdit}
-              onRemove={onRemove}
-            />
-          ))}
-        </div>
+        <CardContent className="p-4 pt-2">
+          <div className="word-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {words.map((word) => (
+              <WordCard
+                key={word.id}
+                word={word}
+                isPlayingAudio={activeAudioWord === word.text}
+                onSpeech={onSpeech}
+                onEdit={onEdit}
+                onRemove={onRemove}
+              />
+            ))}
+          </div>
+        </CardContent>
       )}
-    </div>
+    </Card>
   )
 }
 
