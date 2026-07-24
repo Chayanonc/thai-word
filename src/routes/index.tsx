@@ -42,6 +42,14 @@ function SetupPage() {
     [words],
   )
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { ทั้งหมด: words.length }
+    words.forEach((w) => {
+      counts[w.category] = (counts[w.category] || 0) + 1
+    })
+    return counts
+  }, [words])
+
   const availableCount = useMemo(
     () => words.filter(
       (word) => settings.category === 'ทั้งหมด' || word.category === settings.category,
@@ -176,25 +184,37 @@ function SetupPage() {
           </div>
 
           <div className="form-grid">
-            {/* Category Select */}
-            <label className="field col-span-2 sm:col-span-1">
-              <span>ชุดคำศัพท์</span>
-              <div className="select-wrapper">
-                <select
-                  value={settings.category}
-                  onChange={(event) => updateSettings({ category: event.target.value })}
-                >
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
+            {/* Visual Category Select Cards */}
+            <div className="field col-span-2">
+              <div className="flex items-center justify-between mb-1">
+                <span>เลือกชุดคำศัพท์</span>
+                <span className="text-xs font-semibold text-violet-700">
+                  กำลังเลือก: {settings.category} ({availableCount} คำ)
+                </span>
               </div>
-              <small className="text-violet-700 font-medium">
-                มี {availableCount} คำในหมวดนี้
-              </small>
-            </label>
+              <div className="category-card-grid">
+                {categories.map((cat) => {
+                  const isSelected = settings.category === cat
+                  const count = categoryCounts[cat] || 0
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`category-select-card ${isSelected ? 'selected' : ''}`}
+                      onClick={() => updateSettings({ category: cat })}
+                    >
+                      <div className="flex items-center justify-between gap-1.5 w-full">
+                        <span className="cat-name">{cat}</span>
+                        {isSelected && <CheckCircle2 className="size-4 text-violet-600 shrink-0" />}
+                      </div>
+                      <span className={`cat-card-count ${isSelected ? 'active' : ''}`}>
+                        {count} คำ
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
 
             {/* Word Count with Stepper & Presets */}
             <div className="field col-span-2 sm:col-span-1">

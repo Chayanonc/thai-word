@@ -3,6 +3,8 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Download,
   FolderPlus,
@@ -21,9 +23,10 @@ import {
   X,
 } from 'lucide-react'
 import { type FormEvent, useMemo, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { GlassPanel } from '@/components/ui/glass-panel'
+import { Button } from '../components/ui/button'
+import { GlassPanel } from '../components/ui/glass-panel'
 import { getOrderedCategories } from '../data/defaultWords'
+import { autoTokenizeArray } from '../features/game/domain/autoTokenize'
 import { WordSpeechService } from '../features/game/audio/WordSpeechService'
 import { useGameStore } from '../stores/useGameStore'
 import type { Difficulty, WordEntry } from '../types/game'
@@ -54,12 +57,11 @@ const parseList = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean)
 
-function autoTokenize(text: string): string {
-  const clean = text.trim()
-  if (!clean) return ''
-  const chars = Array.from(clean).filter((char) => char.trim().length > 0)
-  return chars.join(' | ')
-}
+const THAI_TONE_MARKS = ['่', '้', '๊', '๋', '็', '์', 'ํ']
+const THAI_VOWELS = ['ิ', 'ี', 'ึ', 'ื', 'ุ', 'ู', 'ะ', 'า', 'ำ', 'เ', 'แ', 'โ', 'ใ', 'ไ', 'อ']
+const COMMON_THAI_CHARACTERS = [
+  'ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ', 'ด', 'ต', 'ถ', 'ท', 'น', 'บ', 'ป', 'ผ', 'พ', 'ม', 'ย', 'ร', 'ล', 'ว', 'ส', 'ห', 'อ'
+]
 
 function WordsPage() {
   const words = useGameStore((state) => state.words)
@@ -70,6 +72,17 @@ function WordsPage() {
   const restoreDefaultWords = useGameStore((state) => state.restoreDefaultWords)
 
   const [form, setForm] = useState<WordFormData>(emptyForm)
+
+  // Answer Tokens State
+  const [tokenTiles, setTokenTiles] = useState<string[]>([])
+  const [tokenEditorMode, setTokenEditorMode] = useState<'visual' | 'text'>('visual')
+  const [customCharInput, setCustomCharInput] = useState('')
+
+  // Distractor Tokens State
+  const [distractorTiles, setDistractorTiles] = useState<string[]>([])
+  const [distractorEditorMode, setDistractorEditorMode] = useState<'visual' | 'text'>('visual')
+  const [customDistractorInput, setCustomDistractorInput] = useState('')
+
   const [editingId, setEditingId] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState('ทั้งหมด')
   const [searchQuery, setSearchQuery] = useState('')
@@ -132,12 +145,32 @@ function WordsPage() {
     return groups
   }, [filteredWords])
 
+  // Sync tokenTiles array with form.tokens string
+  const syncTokens = (newTiles: string[]) => {
+    setTokenTiles(newTiles)
+    setForm((current) => ({
+      ...current,
+      tokens: newTiles.join(' | '),
+    }))
+  }
+
+  // Sync distractorTiles array with form.distractors string
+  const syncDistractors = (newTiles: string[]) => {
+    setDistractorTiles(newTiles)
+    setForm((current) => ({
+      ...current,
+      distractors: newTiles.join(' | '),
+    }))
+  }
+
   const updateField = <K extends keyof WordFormData>(key: K, value: WordFormData[K]) => {
     setForm((current) => {
       const updated = { ...current, [key]: value }
-      // Auto-tokenize when user enters word text and tokens field is empty
-      if (key === 'text' && typeof value === 'string' && !current.tokens.trim()) {
-        updated.tokens = autoTokenize(value)
+      // Auto-tokenize when user enters word text
+      if (key === 'text' && typeof value === 'string') {
+        const autoTiles = autoTokenizeArray(value)
+        setTokenTiles(autoTiles)
+        updated.tokens = autoTiles.join(' | ')
       }
       return updated
     })
@@ -145,18 +178,89 @@ function WordsPage() {
 
   const resetForm = () => {
     setForm(emptyForm)
+    setTokenTiles([])
+    setDistractorTiles([])
+    setCustomCharInput('')
+    setCustomDistractorInput('')
     setEditingId(null)
     setIsFormOpen(false)
   }
 
   const handleAutoTokenize = () => {
     if (!form.text.trim()) return
-    updateField('tokens', autoTokenize(form.text))
+    const autoTiles = autoTokenizeArray(form.text)
+    syncTokens(autoTiles)
+  }
+
+  // Answer Tile Operations
+  const removeTile = (index: number) => {
+    const updated = tokenTiles.filter((_, i) => i !== index)
+    syncTokens(updated)
+  }
+
+  const moveTile = (index: number, delta: number) => {
+    const newIndex = index + delta
+    if (newIndex < 0 || newIndex >= tokenTiles.length) return
+    const updated = [...tokenTiles]
+    const temp = updated[index]
+    updated[index] = updated[newIndex]
+    updated[newIndex] = temp
+    syncTokens(updated)
+  }
+
+  const appendToken = (char: string) => {
+    if (!char.trim()) return
+    syncTokens([...tokenTiles, char.trim()])
+  }
+
+  const addCustomToken = () => {
+    if (!customCharInput.trim()) return
+    const chars = autoTokenizeArray(customCharInput)
+    syncTokens([...tokenTiles, ...chars])
+    setCustomCharInput('')
+  }
+
+  // Distractor Tile Operations
+  const removeDistractorTile = (index: number) => {
+    const updated = distractorTiles.filter((_, i) => i !== index)
+    syncDistractors(updated)
+  }
+
+  const moveDistractorTile = (index: number, delta: number) => {
+    const newIndex = index + delta
+    if (newIndex < 0 || newIndex >= distractorTiles.length) return
+    const updated = [...distractorTiles]
+    const temp = updated[index]
+    updated[index] = updated[newIndex]
+    updated[newIndex] = temp
+    syncDistractors(updated)
+  }
+
+  const appendDistractorToken = (char: string) => {
+    if (!char.trim()) return
+    syncDistractors([...distractorTiles, char.trim()])
+  }
+
+  const addCustomDistractorToken = () => {
+    if (!customDistractorInput.trim()) return
+    const chars = autoTokenizeArray(customDistractorInput)
+    syncDistractors([...distractorTiles, ...chars])
+    setCustomDistractorInput('')
+  }
+
+  const handleRandomDistractors = () => {
+    const existing = [...tokenTiles, ...distractorTiles]
+    const available = COMMON_THAI_CHARACTERS.filter((c) => !existing.includes(c))
+    const shuffled = [...available].sort(() => Math.random() - 0.5)
+    const picked = shuffled.slice(0, 3)
+    syncDistractors([...distractorTiles, ...picked])
   }
 
   const submitWord = (event: FormEvent) => {
     event.preventDefault()
-    const answerTokens = parseList(form.tokens)
+    const answerTokens = tokenTiles.length > 0 ? tokenTiles : parseList(form.tokens)
+    const distractors = distractorTiles.length > 0 ? distractorTiles : parseList(form.distractors)
+
     if (!form.text.trim() || answerTokens.length === 0 || !form.category.trim()) {
       setMessage('กรุณากรอกคำศัพท์ หมวดหมู่ และลำดับตัวอักษรให้ครบ')
       return
@@ -165,7 +269,7 @@ function WordsPage() {
     const payload = {
       text: form.text.trim(),
       answerTokens,
-      distractors: parseList(form.distractors),
+      distractors,
       category: form.category.trim(),
       difficulty: form.difficulty,
     }
@@ -182,6 +286,8 @@ function WordsPage() {
 
   const editWord = (word: WordEntry) => {
     setEditingId(word.id)
+    setTokenTiles(word.answerTokens)
+    setDistractorTiles(word.distractors)
     setForm({
       text: word.text,
       tokens: word.answerTokens.join(' | '),
@@ -337,7 +443,7 @@ function WordsPage() {
               <span className="step-badge">{editingId ? '✎' : '+'}</span>
               <div>
                 <h2 id="word-editor-heading">{editingId ? 'แก้ไขคำศัพท์' : 'เพิ่มคำศัพท์ใหม่'}</h2>
-                <p>พิมพ์คำศัพท์ ระบบจะช่วยแยกตัวอักษรให้อัตโนมัติ</p>
+                <p>พิมพ์คำศัพท์ ระบบจะสปลิตลำดับตัวอักษรให้อัตโนมัติ</p>
               </div>
             </div>
             <Button variant="ghost" size="sm" onClick={resetForm}>
@@ -356,39 +462,6 @@ function WordsPage() {
               />
             </label>
 
-            {/* Answer Tokens with Auto-Split Button */}
-            <div className="field col-span-2 sm:col-span-1">
-              <div className="flex items-center justify-between">
-                <span>ลำดับตัวอักษรที่ต้องเลือก</span>
-                <button
-                  type="button"
-                  className="auto-tokenize-btn"
-                  onClick={handleAutoTokenize}
-                  title="แยกตัวอักษรอัตโนมัติ"
-                >
-                  <Sparkles className="size-3.5 text-violet-600" />
-                  แยกตัวอักษรอัตโนมัติ
-                </button>
-              </div>
-              <input
-                value={form.tokens}
-                onChange={(event) => updateField('tokens', event.target.value)}
-                placeholder="ม | ะ | น | า | ว"
-              />
-              <small>ใช้เครื่องหมาย | คั่นแต่ละตัวอักษร</small>
-            </div>
-
-            {/* Distractors Input */}
-            <label className="field col-span-2 sm:col-span-1">
-              <span>ตัวอักษรหลอก</span>
-              <input
-                value={form.distractors}
-                onChange={(event) => updateField('distractors', event.target.value)}
-                placeholder="ก | ข | อ | เ"
-              />
-              <small>ใช้เครื่องหมาย | คั่นแต่ละตัว</small>
-            </label>
-
             {/* Category Input & Quick Chips */}
             <div className="field col-span-2 sm:col-span-1">
               <span>หมวดหมู่คำศัพท์</span>
@@ -399,17 +472,343 @@ function WordsPage() {
               />
               <div className="quick-category-chips">
                 <span className="text-xs text-slate-500 font-medium">หมวดที่มีอยู่:</span>
-                {categories.filter((c) => c !== 'ทั้งหมด').map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={`quick-chip ${form.category === cat ? 'active' : ''}`}
-                    onClick={() => updateField('category', cat)}
-                  >
-                    {cat}
-                  </button>
-                ))}
+                {categories.filter((c) => c !== 'ทั้งหมด').map((cat) => {
+                  const count = categoryCounts[cat] || 0
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`quick-chip ${form.category === cat ? 'active' : ''}`}
+                      onClick={() => updateField('category', cat)}
+                    >
+                      <span>{cat}</span>
+                      <span className="text-[10px] ml-0.5 opacity-75">({count})</span>
+                    </button>
+                  )
+                })}
               </div>
+            </div>
+
+            {/* Interactive Visual Token Builder */}
+            <div className="field col-span-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+                  <Layers className="size-4 text-violet-600" />
+                  ลำดับตัวอักษรที่ต้องเลือก (เรียงตามลำดับ)
+                </span>
+
+                <button
+                  type="button"
+                  className="text-xs text-violet-700 hover:underline flex items-center gap-1 font-semibold"
+                  onClick={() => setTokenEditorMode(tokenEditorMode === 'visual' ? 'text' : 'visual')}
+                >
+                  {tokenEditorMode === 'visual' ? '📝 สลับเป็นโหมดพิมพ์คั่น |' : '🎨 สลับเป็นโหมดไทล์รูปภาพ'}
+                </button>
+              </div>
+
+              {tokenEditorMode === 'visual' ? (
+                <div className="visual-token-builder">
+                  {/* Interactive Token Tiles Container */}
+                  <div className="token-tiles-container">
+                    {tokenTiles.length > 0 ? (
+                      tokenTiles.map((tile, index) => (
+                        <div key={`${tile}-${index}`} className="interactive-token-tile">
+                          <span className="tile-order-badge">{index + 1}</span>
+                          <span className="tile-char">{tile}</span>
+
+                          {/* Move & Remove Controls */}
+                          <div className="tile-controls">
+                            <button
+                              type="button"
+                              className="tile-btn move-btn"
+                              disabled={index === 0}
+                              onClick={() => moveTile(index, -1)}
+                              title="ย้ายไปทางซ้าย"
+                            >
+                              <ChevronLeft className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              className="tile-btn move-btn"
+                              disabled={index === tokenTiles.length - 1}
+                              onClick={() => moveTile(index, 1)}
+                              title="ย้ายไปทางขวา"
+                            >
+                              <ChevronRight className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              className="tile-btn remove-btn"
+                              onClick={() => removeTile(index)}
+                              title="ลบตัวอักษรนี้"
+                            >
+                              <X className="size-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="empty-tiles-placeholder">
+                        <span>พิมพ์คำศัพท์ในช่องด้านบน หรือคลิกเลือกวรรณยุกต์/สระด้านล่างเพื่อเพิ่มไทล์</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Token Editor Toolbar */}
+                  <div className="token-editor-toolbar">
+                    {/* Add Custom Character Input */}
+                    <div className="quick-add-token">
+                      <input
+                        type="text"
+                        value={customCharInput}
+                        onChange={(e) => setCustomCharInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            addCustomToken()
+                          }
+                        }}
+                        placeholder="พิมพ์ตัวอักษรเพิ่ม..."
+                        className="quick-char-input"
+                      />
+                      <button
+                        type="button"
+                        className="quick-add-btn"
+                        onClick={addCustomToken}
+                      >
+                        <Plus className="size-3.5" />
+                        เพิ่ม
+                      </button>
+                    </div>
+
+                    {/* Presets / Reset Actions */}
+                    <div className="flex items-center gap-1.5 ml-auto">
+                      <button
+                        type="button"
+                        className="token-action-chip"
+                        onClick={handleAutoTokenize}
+                      >
+                        <Sparkles className="size-3.5 text-violet-600" />
+                        แยกตามคำศัพท์
+                      </button>
+                      <button
+                        type="button"
+                        className="token-action-chip text-rose-700 hover:bg-rose-50"
+                        onClick={() => syncTokens([])}
+                      >
+                        <Trash2 className="size-3.5 text-rose-500" />
+                        ล้างไทล์ทั้งหมด
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Quick Thai Tone Marks & Vowels Palette */}
+                  <div className="thai-palette-container">
+                    <div className="palette-group">
+                      <span className="palette-label">วรรณยุกต์:</span>
+                      {THAI_TONE_MARKS.map((mark) => (
+                        <button
+                          key={mark}
+                          type="button"
+                          className="palette-char-btn"
+                          onClick={() => appendToken(mark)}
+                          title={`เพิ่มวรรณยุกต์ ${mark}`}
+                        >
+                          {mark}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="palette-group">
+                      <span className="palette-label">สระไทย:</span>
+                      {THAI_VOWELS.map((vowel) => (
+                        <button
+                          key={vowel}
+                          type="button"
+                          className="palette-char-btn"
+                          onClick={() => appendToken(vowel)}
+                          title={`เพิ่มสระ ${vowel}`}
+                        >
+                          {vowel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* Raw Pipe String Input Fallback */
+                <div>
+                  <input
+                    value={form.tokens}
+                    onChange={(event) => {
+                      updateField('tokens', event.target.value)
+                      setTokenTiles(parseList(event.target.value))
+                    }}
+                    placeholder="ม | ะ | น | า | ว"
+                  />
+                  <small>ใช้เครื่องหมาย | คั่นแต่ละตัวอักษร</small>
+                </div>
+              )}
+            </div>
+
+            {/* Distractors Input with Visual Builder */}
+            <div className="field col-span-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+                  <Sparkles className="size-4 text-amber-600" />
+                  ตัวอักษรหลอก (Distractor Tiles)
+                </span>
+
+                <button
+                  type="button"
+                  className="text-xs text-violet-700 hover:underline flex items-center gap-1 font-semibold"
+                  onClick={() => setDistractorEditorMode(distractorEditorMode === 'visual' ? 'text' : 'visual')}
+                >
+                  {distractorEditorMode === 'visual' ? '📝 สลับเป็นโหมดพิมพ์คั่น |' : '🎨 สลับเป็นโหมดไทล์รูปภาพ'}
+                </button>
+              </div>
+
+              {distractorEditorMode === 'visual' ? (
+                <div className="visual-token-builder bg-amber-50/40 border-amber-200">
+                  {/* Interactive Distractor Tiles Container */}
+                  <div className="token-tiles-container border-amber-300/60">
+                    {distractorTiles.length > 0 ? (
+                      distractorTiles.map((tile, index) => (
+                        <div key={`distractor-${tile}-${index}`} className="interactive-token-tile distractor-tile">
+                          <span className="tile-order-badge bg-amber-600">{index + 1}</span>
+                          <span className="tile-char text-amber-900">{tile}</span>
+
+                          {/* Move & Remove Controls */}
+                          <div className="tile-controls">
+                            <button
+                              type="button"
+                              className="tile-btn move-btn"
+                              disabled={index === 0}
+                              onClick={() => moveDistractorTile(index, -1)}
+                              title="ย้ายไปทางซ้าย"
+                            >
+                              <ChevronLeft className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              className="tile-btn move-btn"
+                              disabled={index === distractorTiles.length - 1}
+                              onClick={() => moveDistractorTile(index, 1)}
+                              title="ย้ายไปทางขวา"
+                            >
+                              <ChevronRight className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              className="tile-btn remove-btn"
+                              onClick={() => removeDistractorTile(index)}
+                              title="ลบตัวอักษรหลอกนี้"
+                            >
+                              <X className="size-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="empty-tiles-placeholder">
+                        <span>ยังไม่มีตัวอักษรหลอก (สามารถกดปุ่มสุ่มตัวหลอก หรือเลือกสระ/ตัวอักษรด้านล่าง)</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Distractor Editor Toolbar */}
+                  <div className="token-editor-toolbar">
+                    {/* Quick Add Custom Distractor Input */}
+                    <div className="quick-add-token">
+                      <input
+                        type="text"
+                        value={customDistractorInput}
+                        onChange={(e) => setCustomDistractorInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            addCustomDistractorToken()
+                          }
+                        }}
+                        placeholder="พิมพ์ตัวหลอกเพิ่ม..."
+                        className="quick-char-input"
+                      />
+                      <button
+                        type="button"
+                        className="quick-add-btn bg-amber-600 hover:bg-amber-700"
+                        onClick={addCustomDistractorToken}
+                      >
+                        <Plus className="size-3.5" />
+                        เพิ่ม
+                      </button>
+                    </div>
+
+                    {/* Presets & Random Actions */}
+                    <div className="flex items-center gap-1.5 ml-auto">
+                      <button
+                        type="button"
+                        className="token-action-chip text-amber-800 bg-amber-100/80 hover:bg-amber-200 border-amber-300"
+                        onClick={handleRandomDistractors}
+                      >
+                        <Sparkles className="size-3.5 text-amber-600" />
+                        🎲 สุ่มตัวหลอก +3 ตัว
+                      </button>
+                      <button
+                        type="button"
+                        className="token-action-chip text-rose-700 hover:bg-rose-50"
+                        onClick={() => syncDistractors([])}
+                      >
+                        <Trash2 className="size-3.5 text-rose-500" />
+                        ล้างตัวหลอกทั้งหมด
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Thai Tone Marks & Vowels Palette for Distractors */}
+                  <div className="thai-palette-container">
+                    <div className="palette-group">
+                      <span className="palette-label">วรรณยุกต์:</span>
+                      {THAI_TONE_MARKS.map((mark) => (
+                        <button
+                          key={`d-mark-${mark}`}
+                          type="button"
+                          className="palette-char-btn"
+                          onClick={() => appendDistractorToken(mark)}
+                          title={`เพิ่มวรรณยุกต์หลอก ${mark}`}
+                        >
+                          {mark}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="palette-group">
+                      <span className="palette-label">สระไทย:</span>
+                      {THAI_VOWELS.map((vowel) => (
+                        <button
+                          key={`d-vowel-${vowel}`}
+                          type="button"
+                          className="palette-char-btn"
+                          onClick={() => appendDistractorToken(vowel)}
+                          title={`เพิ่มสระหลอก ${vowel}`}
+                        >
+                          {vowel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* Raw Pipe String Input Fallback */
+                <div>
+                  <input
+                    value={form.distractors}
+                    onChange={(event) => {
+                      updateField('distractors', event.target.value)
+                      setDistractorTiles(parseList(event.target.value))
+                    }}
+                    placeholder="ก | ข | อ | เ"
+                  />
+                  <small>ใช้เครื่องหมาย | คั่นแต่ละตัว</small>
+                </div>
+              )}
             </div>
 
             {/* Difficulty Selector Pills */}
