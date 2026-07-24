@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoTokenizeArray } from './autoTokenize'
+import { autoTokenizeArray } from '@/features/game/domain/autoTokenize'
 
 describe('autoTokenizeArray', () => {
   it('สปลิตคำว่า แอปเปิ้ล เป็น แ, อ, ป, เ, ปิ้, ล', () => {

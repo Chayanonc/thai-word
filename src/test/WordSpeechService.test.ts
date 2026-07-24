@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { WordSpeechService } from './WordSpeechService'
+import { WordSpeechService } from '@/features/game/audio/WordSpeechService'
 
 describe('WordSpeechService', () => {
   afterEach(() => {

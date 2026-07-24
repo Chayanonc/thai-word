@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HoverSelector } from './HoverSelector'
+import { HoverSelector } from '@/features/game/interaction/HoverSelector'
 
 describe('HoverSelector', () => {
   it('เลือกเมื่ออยู่เป้าหมายเดิมครบเวลาที่กำหนด', () => {

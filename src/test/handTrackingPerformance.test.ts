@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getHandTrackingProfile } from './handTrackingPerformance'
+import { getHandTrackingProfile } from '@/features/game/vision/handTrackingPerformance'
 
 describe('getHandTrackingProfile', () => {
   it('คืนค่าพรีเซ็ตลื่นไหลสำหรับเครื่องทั่วไป', () => {

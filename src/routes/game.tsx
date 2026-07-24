@@ -2,6 +2,8 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { WordSpeechService } from '../features/game/audio/WordSpeechService'
 import { GameHost } from '../features/game/components/GameHost'
+import { GameHud } from '../features/game/components/GameHud'
+import { TurnCompleteOverlay } from '../features/game/components/TurnCompleteOverlay'
 import { getCurrentWord, useGameStore } from '../stores/useGameStore'
 
 export const Route = createFileRoute('/game')({
@@ -26,6 +28,8 @@ function GamePage() {
   const endSession = useGameStore((state) => state.endSession)
   const startSession = useGameStore((state) => state.startSession)
   const updateSettings = useGameStore((state) => state.updateSettings)
+
+  const elapsed = useElapsed(session.startedAt)
 
   const goToNextTurn = useCallback(() => {
     const hasNext = nextTurn()
@@ -88,30 +92,16 @@ function GamePage() {
 
   return (
     <main className="game-page">
-      <div className="game-hud">
-        <div className="game-progress">
-          <span>คำที่</span>
-          <strong>{session.currentIndex + 1}/{session.wordIds.length}</strong>
-        </div>
-        <button
-          className="listen-word"
-          type="button"
-          onClick={speakCurrentWord}
-          disabled={!speechRef.current.isSupported()}
-          aria-label="ฟังคำศัพท์อีกครั้ง"
-          title={speechRef.current.isSupported() ? 'ฟังคำศัพท์อีกครั้ง (R)' : 'เครื่องนี้ไม่รองรับเสียงอ่านคำ'}
-        >
-          <span className="listen-word-icon" aria-hidden="true">🔊</span>
-          <span className="listen-word-label">ฟังอีกครั้ง</span>
-        </button>
-        <div className="score-pill">
-          <span aria-hidden="true">★</span>
-          <strong>{session.completedWords}</strong>
-          <small>สำเร็จ</small>
-        </div>
-        <ElapsedClock startedAt={session.startedAt} />
-        <button className="teacher-end" onClick={finishActivity}>จบกิจกรรม</button>
-      </div>
+      <GameHud
+        current={session.currentIndex + 1}
+        total={session.wordIds.length}
+        completedCount={session.completedWords}
+        elapsedLabel={elapsed.label}
+        elapsedAriaLabel={elapsed.ariaLabel}
+        canSpeak={speechRef.current.isSupported()}
+        onSpeak={speakCurrentWord}
+        onEnd={finishActivity}
+      />
 
       <GameHost
         key={`${currentWord.id}-${session.currentIndex}`}
@@ -129,24 +119,21 @@ function GamePage() {
       </div>
 
       {session.status === 'between-turns' && (
-        <div className="turn-overlay" role="dialog" aria-modal="true" aria-labelledby="turn-title">
-          <div className="turn-card">
-            <div className="confetti" aria-hidden="true">✦ ★ ✦</div>
-            <p className="eyebrow">เรียงคำสำเร็จ</p>
-            <h1 id="turn-title">{currentWord.text}</h1>
-            <p>เก่งมาก! พร้อมไปคำถัดไปได้เลย</p>
-            <button className="button button-primary button-large" autoFocus onClick={goToNextTurn}>
-              {session.currentIndex + 1 < session.wordIds.length ? 'คำถัดไป →' : 'ดูสรุปกิจกรรม →'}
-            </button>
-            <small>หรือกด Space บนคีย์บอร์ด</small>
-          </div>
-        </div>
+        <TurnCompleteOverlay
+          completedWord={currentWord.text}
+          nextLabel={
+            session.currentIndex + 1 < session.wordIds.length
+              ? 'คำถัดไป →'
+              : 'ดูสรุปกิจกรรม →'
+          }
+          onNext={goToNextTurn}
+        />
       )}
     </main>
   )
 }
 
-function ElapsedClock({ startedAt }: { startedAt: number | null }) {
+function useElapsed(startedAt: number | null) {
   const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
@@ -158,10 +145,8 @@ function ElapsedClock({ startedAt }: { startedAt: number | null }) {
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = seconds % 60
 
-  return (
-    <div className="time-pill" aria-label={`เวลาที่ใช้ ${minutes} นาที ${remainingSeconds} วินาที`}>
-      <span>เวลา</span>
-      <strong>{minutes}:{remainingSeconds.toString().padStart(2, '0')}</strong>
-    </div>
-  )
+  return {
+    label: `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`,
+    ariaLabel: `เวลาที่ใช้ ${minutes} นาที ${remainingSeconds} วินาที`,
+  }
 }

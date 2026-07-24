@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PointerSmoother } from './PointerSmoother'
+import { PointerSmoother } from '@/features/game/vision/PointerSmoother'
 
 describe('PointerSmoother', () => {
   it('ลดการกระโดดของตำแหน่งนิ้วระหว่าง frame', () => {

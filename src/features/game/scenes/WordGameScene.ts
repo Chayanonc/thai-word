@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import type { InteractionMode, WordEntry } from '../../../types/game'
 import { FeedbackService } from '../audio/FeedbackService'
 import { buildTiles } from '../domain/buildTiles'
+import { createGameLayout, type GameLayout } from '../domain/gameLayout'
 import {
   canPlaceTile,
   findPointTargetSlot,
@@ -24,6 +25,10 @@ interface TileView {
   id: string
   label: string
   container: Phaser.GameObjects.Container
+  background: Phaser.GameObjects.Graphics
+  text: Phaser.GameObjects.Text
+  width: number
+  height: number
   homeX: number
   homeY: number
 }
@@ -45,6 +50,7 @@ export class WordGameScene extends Phaser.Scene {
   private readonly feedback = new FeedbackService()
   private tiles: TileView[] = []
   private slots: SlotView[] = []
+  private layout!: GameLayout
   private cursor!: Phaser.GameObjects.Graphics
   private hoverRing!: Phaser.GameObjects.Graphics
   private helperText!: Phaser.GameObjects.Text
@@ -63,22 +69,88 @@ export class WordGameScene extends Phaser.Scene {
 
   create() {
     this.feedback.unlock()
+    const tileData = buildTiles(this.options.word, this.options.distractorCount)
+    this.layout = this.computeLayout(tileData.length)
     this.createAnswerSlots()
-    this.createTiles()
-    const helperY = this.scale.width < 640 ? 245 : 225
+    this.createTiles(tileData)
     this.helperText = this.add
-      .text(this.scale.width / 2, helperY, this.instructionText(), {
+      .text(this.scale.width / 2, this.layout.instruction.y, this.instructionText(), {
         fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
-        fontSize: '24px',
+        fontSize: `${this.layout.instruction.fontSize}px`,
         color: '#ffffff',
         backgroundColor: 'rgba(24, 28, 48, 0.76)',
         padding: { x: 18, y: 9 },
+        align: 'center',
+        wordWrap: { width: this.layout.instruction.maxWidth },
       })
       .setOrigin(0.5)
       .setDepth(15)
 
     this.hoverRing = this.add.graphics().setDepth(50)
     this.cursor = this.add.graphics().setDepth(51)
+
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this)
+    })
+  }
+
+  private computeLayout(tileCount: number): GameLayout {
+    return createGameLayout({
+      width: this.scale.width,
+      height: this.scale.height,
+      slotCount: this.options.word.answerTokens.length,
+      tileCount,
+    })
+  }
+
+  private handleResize() {
+    if (this.completed || !this.layout) return
+    this.layout = this.computeLayout(this.tiles.length)
+    this.relayout()
+  }
+
+  private relayout() {
+    const { slot, tile, instruction } = this.layout
+
+    this.slots.forEach((slotView, index) => {
+      const position = slot.positions[index]
+      if (!position) return
+      slotView.x = position.x
+      slotView.y = position.y
+      slotView.width = slot.width
+      slotView.height = slot.height
+      slotView.text.setPosition(position.x, position.y)
+      slotView.text.setFontSize(Math.min(52, slot.width * 0.52))
+      if (slotView.filled) {
+        this.paintFilledSlot(slotView)
+      } else {
+        this.drawEmptySlot(slotView, false)
+      }
+    })
+
+    this.tiles.forEach((tileView, index) => {
+      const position = tile.positions[index]
+      if (!position) return
+      tileView.width = tile.width
+      tileView.height = tile.height
+      tileView.homeX = position.x
+      tileView.homeY = position.y
+      this.drawTileBackground(tileView.background, tile.width, tile.height)
+      tileView.text.setFontSize(tile.fontSize)
+      if (tileView !== this.draggedTile && tileView.container.visible) {
+        this.tweens.killTweensOf(tileView.container)
+        tileView.container.setSize(tile.width, tile.height)
+        tileView.container.setPosition(position.x, position.y)
+        this.floatTile(tileView, index)
+      }
+    })
+
+    if (this.helperText) {
+      this.helperText.setPosition(this.scale.width / 2, instruction.y)
+      this.helperText.setFontSize(instruction.fontSize)
+      this.helperText.setWordWrapWidth(instruction.maxWidth)
+    }
   }
 
   update(time: number) {
@@ -120,21 +192,13 @@ export class WordGameScene extends Phaser.Scene {
     this.feedback.dispose()
   }
 
-  private createTiles() {
-    const tileData = buildTiles(this.options.word, this.options.distractorCount)
-    const positions = this.buildPositions(tileData.length)
+  private createTiles(tileData: ReturnType<typeof buildTiles>) {
+    const { positions, width, height, fontSize } = this.layout.tile
 
     this.tiles = tileData.map((tile, index) => {
-      const position = positions[index]
-      const isLargeScreen = this.scale.width >= 900
-      const fontSize = isLargeScreen ? 62 : 52
-      const width = Math.max(isLargeScreen ? 126 : 108, 70 + Array.from(tile.label).length * 24)
-      const height = isLargeScreen ? 108 : 94
+      const position = positions[index] ?? { x: this.scale.width / 2, y: this.scale.height / 2 }
       const background = this.add.graphics()
-      background.fillStyle(0xffffff, 0.96)
-      background.fillRoundedRect(-width / 2, -height / 2, width, height, 20)
-      background.lineStyle(2, 0x8b80eb, 0.95)
-      background.strokeRoundedRect(-width / 2, -height / 2, width, height, 20)
+      this.drawTileBackground(background, width, height)
 
       const text = this.add
         .text(0, 1, tile.label, {
@@ -149,42 +213,51 @@ export class WordGameScene extends Phaser.Scene {
       container.setSize(width, height)
       container.setDepth(10)
 
-      this.tweens.add({
-        targets: container,
-        y: position.y - 6,
-        duration: 900 + index * 70,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.inOut',
-      })
-
-      return {
+      const view: TileView = {
         id: tile.id,
         label: tile.label,
         container,
+        background,
+        text,
+        width,
+        height,
         homeX: position.x,
         homeY: position.y,
       }
+      this.floatTile(view, index)
+      return view
+    })
+  }
+
+  private drawTileBackground(background: Phaser.GameObjects.Graphics, width: number, height: number) {
+    background.clear()
+    background.fillStyle(0xffffff, 0.96)
+    background.fillRoundedRect(-width / 2, -height / 2, width, height, 20)
+    background.lineStyle(2, 0x8b80eb, 0.95)
+    background.strokeRoundedRect(-width / 2, -height / 2, width, height, 20)
+  }
+
+  private floatTile(tile: TileView, index: number) {
+    this.tweens.add({
+      targets: tile.container,
+      y: tile.homeY - 6,
+      duration: 900 + index * 70,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
     })
   }
 
   private createAnswerSlots() {
-    const count = this.options.word.answerTokens.length
-    const maxAvailableWidth = Math.min(this.scale.width - 40, 900)
-    const gap = 14
-    const slotWidth = Math.min(120, (maxAvailableWidth - gap * (count - 1)) / count)
-    const totalWidth = slotWidth * count + gap * (count - 1)
-    const startX = (this.scale.width - totalWidth) / 2 + slotWidth / 2
-    const y = this.scale.width < 640 ? 170 : 150
+    const { positions, width, height, fontSize } = this.layout.slot
 
     this.slots = this.options.word.answerTokens.map((expectedToken, index) => {
-      const x = startX + index * (slotWidth + gap)
-      const height = 96
+      const position = positions[index] ?? { x: this.scale.width / 2, y: this.layout.slot.y }
       const background = this.add.graphics().setDepth(20)
       const text = this.add
-        .text(x, y, '', {
+        .text(position.x, position.y, '', {
           fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
-          fontSize: `${Math.min(52, slotWidth * 0.52)}px`,
+          fontSize: `${fontSize}px`,
           fontStyle: 'bold',
           color: '#263238',
         })
@@ -193,9 +266,9 @@ export class WordGameScene extends Phaser.Scene {
       const slot = {
         expectedToken,
         filled: false,
-        x,
-        y,
-        width: slotWidth,
+        x: position.x,
+        y: position.y,
+        width,
         height,
         background,
         text,
@@ -203,27 +276,6 @@ export class WordGameScene extends Phaser.Scene {
       this.drawEmptySlot(slot, false)
       return slot
     })
-  }
-
-  private buildPositions(count: number) {
-    const top = this.scale.width < 640 ? 310 : 290
-    const bottom = this.scale.height - 50
-    const usableHeight = Math.max(180, bottom - top)
-    const columns = Math.max(2, Math.ceil(Math.sqrt(count * (this.scale.width / Math.max(usableHeight, 1)))))
-    const rows = Math.ceil(count / columns)
-    const cellWidth = this.scale.width / columns
-    const cellHeight = usableHeight / rows
-    const positions: Array<{ x: number; y: number }> = []
-
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < columns; column += 1) {
-        positions.push({
-          x: cellWidth * (column + 0.5) + Phaser.Math.Between(-14, 14),
-          y: top + cellHeight * (row + 0.5) + Phaser.Math.Between(-8, 8),
-        })
-      }
-    }
-    return Phaser.Utils.Array.Shuffle(positions).slice(0, count)
   }
 
   private beginDrag(tileId: string) {
@@ -322,16 +374,8 @@ export class WordGameScene extends Phaser.Scene {
       ease: 'Back.out',
       onComplete: () => {
         tile.container.setVisible(false)
-        slot.background.clear()
-        slot.background.fillStyle(0xdaf7e5, 0.98)
-        slot.background.fillRoundedRect(
-          slot.x - slot.width / 2,
-          slot.y - slot.height / 2,
-          slot.width,
-          slot.height,
-          18,
-        )
         slot.text.setText(tile.label)
+        this.paintFilledSlot(slot)
       },
     })
 
@@ -387,6 +431,18 @@ export class WordGameScene extends Phaser.Scene {
       ease: 'Back.out',
       onComplete: () => tile.container.setDepth(10),
     })
+  }
+
+  private paintFilledSlot(slot: SlotView) {
+    slot.background.clear()
+    slot.background.fillStyle(0xdaf7e5, 0.98)
+    slot.background.fillRoundedRect(
+      slot.x - slot.width / 2,
+      slot.y - slot.height / 2,
+      slot.width,
+      slot.height,
+      18,
+    )
   }
 
   private drawEmptySlot(slot: SlotView, active: boolean) {
