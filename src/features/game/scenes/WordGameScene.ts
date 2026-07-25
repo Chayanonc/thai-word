@@ -24,6 +24,7 @@ interface SceneOptions {
 interface TileView {
   id: string
   label: string
+  displayLabel: string
   container: Phaser.GameObjects.Container
   background: Phaser.GameObjects.Graphics
   text: Phaser.GameObjects.Text
@@ -201,7 +202,7 @@ export class WordGameScene extends Phaser.Scene {
       this.drawTileBackground(background, width, height)
 
       const text = this.add
-        .text(0, 1, tile.label, {
+        .text(0, 1, tile.displayLabel, {
           fontFamily: 'Noto Sans Thai Looped Variable, Noto Sans Thai, sans-serif',
           fontSize: `${fontSize}px`,
           fontStyle: 'bold',
@@ -216,6 +217,7 @@ export class WordGameScene extends Phaser.Scene {
       const view: TileView = {
         id: tile.id,
         label: tile.label,
+        displayLabel: tile.displayLabel,
         container,
         background,
         text,
@@ -374,7 +376,7 @@ export class WordGameScene extends Phaser.Scene {
       ease: 'Back.out',
       onComplete: () => {
         tile.container.setVisible(false)
-        slot.text.setText(tile.label)
+        slot.text.setText(tile.displayLabel)
         this.paintFilledSlot(slot)
       },
     })

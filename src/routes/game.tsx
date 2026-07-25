@@ -1,5 +1,15 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Flag, Play, Sparkles } from 'lucide-react'
+import { Button } from '../components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog'
 import { WordSpeechService } from '../features/game/audio/WordSpeechService'
 import { GameHost } from '../features/game/components/GameHost'
 import { GameHud } from '../features/game/components/GameHud'
@@ -29,6 +39,7 @@ function GamePage() {
   const startSession = useGameStore((state) => state.startSession)
   const updateSettings = useGameStore((state) => state.updateSettings)
 
+  const [isEndDialogOpen, setIsEndDialogOpen] = useState(false)
   const elapsed = useElapsed(session.startedAt)
 
   const goToNextTurn = useCallback(() => {
@@ -67,11 +78,14 @@ function GamePage() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [goToNextTurn, session.status, speakCurrentWord])
 
-  const finishActivity = () => {
-    if (window.confirm('จบกิจกรรมและดูหน้าสรุปใช่หรือไม่?')) {
-      endSession()
-      void navigate({ to: '/summary' })
-    }
+  const handleOpenEndDialog = () => {
+    setIsEndDialogOpen(true)
+  }
+
+  const handleConfirmEndSession = () => {
+    setIsEndDialogOpen(false)
+    endSession()
+    void navigate({ to: '/summary' })
   }
 
   if (!currentWord || session.status === 'idle') {
@@ -100,7 +114,7 @@ function GamePage() {
         elapsedAriaLabel={elapsed.ariaLabel}
         canSpeak={speechRef.current.isSupported()}
         onSpeak={speakCurrentWord}
-        onEnd={finishActivity}
+        onEnd={handleOpenEndDialog}
       />
 
       <GameHost
@@ -129,6 +143,42 @@ function GamePage() {
           onNext={goToNextTurn}
         />
       )}
+
+      {/* End Activity Confirmation Modal using Shadcn Dialog */}
+      <Dialog open={isEndDialogOpen} onOpenChange={setIsEndDialogOpen}>
+        <DialogContent className="sm:max-w-md border-violet-100/80 bg-white/95 backdrop-blur-md shadow-2xl rounded-2xl">
+          <DialogHeader className="flex flex-col items-center text-center gap-2 pt-2">
+            <div className="flex size-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-600 shadow-xs border border-violet-200/60">
+              <Flag className="size-7 text-violet-600" />
+            </div>
+            <DialogTitle className="text-xl font-bold text-slate-900 mt-1">
+              ต้องการจบกิจกรรมตอนนี้หรือไม่?
+            </DialogTitle>
+            <DialogDescription className="text-slate-600 text-sm leading-relaxed max-w-xs">
+              กิจกรรมยังไม่สิ้นสุด คุณต้องการจบกิจกรรมเพื่อไปดูผลสรุปการเรียนรู้เลยหรือไม่
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setIsEndDialogOpen(false)}
+              className="w-full sm:w-1/2 border-slate-200 hover:bg-slate-50 font-semibold"
+            >
+              <Play className="size-4 mr-1.5 text-slate-600" />
+              เล่นกิจกรรมต่อ
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmEndSession}
+              className="w-full sm:w-1/2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold shadow-md shadow-violet-500/20"
+            >
+              <Sparkles className="size-4 mr-1.5 text-amber-300" />
+              จบและดูสรุป
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }

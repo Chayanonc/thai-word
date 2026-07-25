@@ -16,6 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '../../../components/ui/tooltip'
+import { formatDisplayToken } from '../../../lib/utils'
 import type { Difficulty, WordEntry } from '../../../types/game'
 
 export const difficultyLabel: Record<Difficulty, string> = {
@@ -151,7 +152,7 @@ function WordCard({
             <div className="token-row flex flex-wrap gap-1.5" aria-label={`ลำดับตัวอักษร ${word.answerTokens.join(' ')}`}>
               {word.answerTokens.map((token, index) => (
                 <Badge key={`${token}-${index}`} variant="outline" className="token-chip bg-slate-50 border-slate-300 text-violet-800 font-bold text-sm min-w-8 h-8 flex items-center justify-center rounded-lg shadow-xs">
-                  {token}
+                  {formatDisplayToken(token)}
                 </Badge>
               ))}
             </div>
@@ -164,7 +165,7 @@ function WordCard({
               <div className="distractor-chips flex flex-wrap gap-1">
                 {word.distractors.map((d, i) => (
                   <Badge key={`${d}-${i}`} variant="secondary" className="distractor-chip text-[11px] bg-slate-100 text-slate-600 font-semibold px-1.5 py-0 rounded">
-                    {d}
+                    {formatDisplayToken(d)}
                   </Badge>
                 ))}
               </div>
