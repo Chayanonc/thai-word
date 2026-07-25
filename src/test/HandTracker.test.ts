@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shouldCaptureFrame } from './HandTracker'
+import { shouldCaptureFrame } from '@/features/game/vision/HandTracker'
 
 const readyState = {
   trackerReady: true,

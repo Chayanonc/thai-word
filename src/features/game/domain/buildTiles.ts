@@ -1,8 +1,10 @@
 import type { WordEntry } from '../../../types/game'
+import { formatDisplayToken } from '../../../lib/utils'
 
 export interface TileData {
   id: string
   label: string
+  displayLabel: string
 }
 
 const fallbackDistractors = ['ก', 'ข', 'ค', 'ง', 'จ', 'น', 'บ', 'ร', 'อ', 'า', 'เ', 'ไ']
@@ -22,6 +24,7 @@ export function buildTiles(word: WordEntry, distractorCount: number): TileData[]
     [...word.answerTokens, ...distractors].map((label, index) => ({
       id: `tile-${index}-${label}`,
       label,
+      displayLabel: formatDisplayToken(label),
     })),
   )
 }

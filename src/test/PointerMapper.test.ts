@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PointerMapper } from './PointerMapper'
+import { PointerMapper } from '@/features/game/vision/PointerMapper'
 
 describe('PointerMapper', () => {
   const mapper = new PointerMapper()

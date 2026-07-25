@@ -4,7 +4,7 @@ import {
   findPointTargetSlot,
   isPlacementComplete,
   type PlacementSlotState,
-} from './placement'
+} from '@/features/game/domain/placement'
 
 const slots = (...values: Array<[string, boolean]>): PlacementSlotState[] =>
   values.map(([expectedToken, filled]) => ({ expectedToken, filled }))

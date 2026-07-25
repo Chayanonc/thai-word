@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="'Noto Sans Thai','Sarabun',sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6d4aff"/>
+      <stop offset="1" stop-color="#4c31c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g transform="translate(96,150)">
+    <rect width="120" height="120" rx="28" fill="#ffffff"/>
+    <text x="60" y="88" font-size="72" font-weight="700" fill="#6d4aff" text-anchor="middle">ก</text>
+  </g>
+  <text x="96" y="360" font-size="84" font-weight="700" fill="#ffffff">คำสนุก</text>
+  <text x="96" y="440" font-size="42" fill="#e7e0ff">เกมสะกดคำภาษาไทยด้วยมือ</text>
+  <text x="96" y="500" font-size="34" fill="#cdbcff">สำหรับกิจกรรมหน้าชั้นเรียน ป.1–ป.3 · เล่นฟรี</text>
+</svg>

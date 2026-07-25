@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { GameSession, GameSettings, WordEntry } from '../types/game'
-import { migratePersistedGameState, useGameStore } from './useGameStore'
+import type { GameSession, GameSettings, WordEntry } from '@/types/game'
+import { migratePersistedGameState, useGameStore } from '@/stores/useGameStore'
 
 const words: WordEntry[] = [
   {

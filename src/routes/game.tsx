@@ -1,7 +1,19 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Flag, Play, Sparkles } from 'lucide-react'
+import { Button } from '../components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog'
 import { WordSpeechService } from '../features/game/audio/WordSpeechService'
 import { GameHost } from '../features/game/components/GameHost'
+import { GameHud } from '../features/game/components/GameHud'
+import { TurnCompleteOverlay } from '../features/game/components/TurnCompleteOverlay'
 import { getCurrentWord, useGameStore } from '../stores/useGameStore'
 
 export const Route = createFileRoute('/game')({
@@ -26,6 +38,9 @@ function GamePage() {
   const endSession = useGameStore((state) => state.endSession)
   const startSession = useGameStore((state) => state.startSession)
   const updateSettings = useGameStore((state) => state.updateSettings)
+
+  const [isEndDialogOpen, setIsEndDialogOpen] = useState(false)
+  const elapsed = useElapsed(session.startedAt)
 
   const goToNextTurn = useCallback(() => {
     const hasNext = nextTurn()
@@ -63,11 +78,14 @@ function GamePage() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [goToNextTurn, session.status, speakCurrentWord])
 
-  const finishActivity = () => {
-    if (window.confirm('จบกิจกรรมและดูหน้าสรุปใช่หรือไม่?')) {
-      endSession()
-      void navigate({ to: '/summary' })
-    }
+  const handleOpenEndDialog = () => {
+    setIsEndDialogOpen(true)
+  }
+
+  const handleConfirmEndSession = () => {
+    setIsEndDialogOpen(false)
+    endSession()
+    void navigate({ to: '/summary' })
   }
 
   if (!currentWord || session.status === 'idle') {
@@ -88,30 +106,16 @@ function GamePage() {
 
   return (
     <main className="game-page">
-      <div className="game-hud">
-        <div className="game-progress">
-          <span>คำที่</span>
-          <strong>{session.currentIndex + 1}/{session.wordIds.length}</strong>
-        </div>
-        <button
-          className="listen-word"
-          type="button"
-          onClick={speakCurrentWord}
-          disabled={!speechRef.current.isSupported()}
-          aria-label="ฟังคำศัพท์อีกครั้ง"
-          title={speechRef.current.isSupported() ? 'ฟังคำศัพท์อีกครั้ง (R)' : 'เครื่องนี้ไม่รองรับเสียงอ่านคำ'}
-        >
-          <span className="listen-word-icon" aria-hidden="true">🔊</span>
-          <span className="listen-word-label">ฟังอีกครั้ง</span>
-        </button>
-        <div className="score-pill">
-          <span aria-hidden="true">★</span>
-          <strong>{session.completedWords}</strong>
-          <small>สำเร็จ</small>
-        </div>
-        <ElapsedClock startedAt={session.startedAt} />
-        <button className="teacher-end" onClick={finishActivity}>จบกิจกรรม</button>
-      </div>
+      <GameHud
+        current={session.currentIndex + 1}
+        total={session.wordIds.length}
+        completedCount={session.completedWords}
+        elapsedLabel={elapsed.label}
+        elapsedAriaLabel={elapsed.ariaLabel}
+        canSpeak={speechRef.current.isSupported()}
+        onSpeak={speakCurrentWord}
+        onEnd={handleOpenEndDialog}
+      />
 
       <GameHost
         key={`${currentWord.id}-${session.currentIndex}`}
@@ -129,24 +133,57 @@ function GamePage() {
       </div>
 
       {session.status === 'between-turns' && (
-        <div className="turn-overlay" role="dialog" aria-modal="true" aria-labelledby="turn-title">
-          <div className="turn-card">
-            <div className="confetti" aria-hidden="true">✦ ★ ✦</div>
-            <p className="eyebrow">เรียงคำสำเร็จ</p>
-            <h1 id="turn-title">{currentWord.text}</h1>
-            <p>เก่งมาก! พร้อมไปคำถัดไปได้เลย</p>
-            <button className="button button-primary button-large" autoFocus onClick={goToNextTurn}>
-              {session.currentIndex + 1 < session.wordIds.length ? 'คำถัดไป →' : 'ดูสรุปกิจกรรม →'}
-            </button>
-            <small>หรือกด Space บนคีย์บอร์ด</small>
-          </div>
-        </div>
+        <TurnCompleteOverlay
+          completedWord={currentWord.text}
+          nextLabel={
+            session.currentIndex + 1 < session.wordIds.length
+              ? 'คำถัดไป →'
+              : 'ดูสรุปกิจกรรม →'
+          }
+          onNext={goToNextTurn}
+        />
       )}
+
+      {/* End Activity Confirmation Modal using Shadcn Dialog */}
+      <Dialog open={isEndDialogOpen} onOpenChange={setIsEndDialogOpen}>
+        <DialogContent className="sm:max-w-md border-violet-100/80 bg-white/95 backdrop-blur-md shadow-2xl rounded-2xl">
+          <DialogHeader className="flex flex-col items-center text-center gap-2 pt-2">
+            <div className="flex size-14 items-center justify-center rounded-2xl bg-violet-100 text-violet-600 shadow-xs border border-violet-200/60">
+              <Flag className="size-7 text-violet-600" />
+            </div>
+            <DialogTitle className="text-xl font-bold text-slate-900 mt-1">
+              ต้องการจบกิจกรรมตอนนี้หรือไม่?
+            </DialogTitle>
+            <DialogDescription className="text-slate-600 text-sm leading-relaxed max-w-xs">
+              กิจกรรมยังไม่สิ้นสุด คุณต้องการจบกิจกรรมเพื่อไปดูผลสรุปการเรียนรู้เลยหรือไม่
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setIsEndDialogOpen(false)}
+              className="w-full sm:w-1/2 border-slate-200 hover:bg-slate-50 font-semibold"
+            >
+              <Play className="size-4 mr-1.5 text-slate-600" />
+              เล่นกิจกรรมต่อ
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmEndSession}
+              className="w-full sm:w-1/2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold shadow-md shadow-violet-500/20"
+            >
+              <Sparkles className="size-4 mr-1.5 text-amber-300" />
+              จบและดูสรุป
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }
 
-function ElapsedClock({ startedAt }: { startedAt: number | null }) {
+function useElapsed(startedAt: number | null) {
   const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
@@ -158,10 +195,8 @@ function ElapsedClock({ startedAt }: { startedAt: number | null }) {
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = seconds % 60
 
-  return (
-    <div className="time-pill" aria-label={`เวลาที่ใช้ ${minutes} นาที ${remainingSeconds} วินาที`}>
-      <span>เวลา</span>
-      <strong>{minutes}:{remainingSeconds.toString().padStart(2, '0')}</strong>
-    </div>
-  )
+  return {
+    label: `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`,
+    ariaLabel: `เวลาที่ใช้ ${minutes} นาที ${remainingSeconds} วินาที`,
+  }
 }

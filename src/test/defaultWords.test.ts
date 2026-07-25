@@ -7,9 +7,9 @@ import {
   spellingCategories,
   syncDefaultWords,
   tokenizeThaiWord,
-} from './defaultWords'
-import { englishCategories } from './englishEasyWords'
-import type { WordEntry } from '../types/game'
+} from '@/data/defaultWords'
+import { englishCategories } from '@/data/englishEasyWords'
+import type { WordEntry } from '@/types/game'
 
 describe('คำศัพท์ง่าย ป.1', () => {
   it('เพิ่มคำใหม่โดยเก็บคำที่ครูสร้างเองไว้', () => {

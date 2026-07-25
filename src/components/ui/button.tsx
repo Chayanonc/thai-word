@@ -13,6 +13,13 @@ const buttonVariants = cva(
         glass:
           'border border-white/70 bg-white/55 text-slate-800 shadow-[0_8px_24px_rgba(42,47,73,0.09)] backdrop-blur-xl hover:-translate-y-0.5 hover:bg-white/75',
         ghost: 'text-slate-600 hover:bg-white/55 hover:text-violet-700',
+        outline:
+          'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 hover:text-slate-900',
+        secondary:
+          'bg-slate-100 text-slate-900 hover:bg-slate-200/80',
+        destructive:
+          'bg-rose-600 text-white hover:bg-rose-700',
+        link: 'text-violet-600 underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-11 rounded-xl px-5 text-sm',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildTiles } from './buildTiles'
-import type { WordEntry } from '../../../types/game'
+import { buildTiles } from '@/features/game/domain/buildTiles'
+import type { WordEntry } from '@/types/game'
 
 const word: WordEntry = {
   id: 'test',
