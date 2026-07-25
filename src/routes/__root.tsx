@@ -70,6 +70,7 @@ function RootLayout() {
                 TanStack Router routes, so <Link> would 404 them. */}
             <a href="/about">เกี่ยวกับคำสนุก</a>
             <a href="/help">วิธีเล่นและคำถาม</a>
+            <a href="/articles">บทความ</a>
           </footer>
         )}
         {import.meta.env.DEV && <TanStackRouterDevtools position="bottom-right" />}
