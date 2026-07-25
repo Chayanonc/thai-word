@@ -64,6 +64,14 @@ function RootLayout() {
           </header>
         )}
         <Outlet />
+        {!isGame && (
+          <footer className="site-footer">
+            {/* Plain anchors: these are standalone static HTML pages, not
+                TanStack Router routes, so <Link> would 404 them. */}
+            <a href="/about">เกี่ยวกับคำสนุก</a>
+            <a href="/help">วิธีเล่นและคำถาม</a>
+          </footer>
+        )}
         {import.meta.env.DEV && <TanStackRouterDevtools position="bottom-right" />}
       </div>
     </TooltipProvider>

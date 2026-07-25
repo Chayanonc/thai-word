@@ -1,0 +1,4 @@
+# Netlify SPA fallback. Existing files (index.html, about.html, help.html,
+# assets, sitemap.xml, robots.txt) are served first; only unknown paths
+# fall through to the app shell so deep links like /words don't 404.
+/*    /index.html    200

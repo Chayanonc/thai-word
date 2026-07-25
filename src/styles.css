@@ -3780,3 +3780,21 @@ fieldset.quick-step {
     display: none;
   }
 }
+
+.site-footer {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px 16px;
+  font-size: 0.85rem;
+}
+
+.site-footer a {
+  color: var(--muted-foreground, #64748b);
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  color: var(--primary, #6d4aff);
+  text-decoration: underline;
+}
